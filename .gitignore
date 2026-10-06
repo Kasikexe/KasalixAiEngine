@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+build/
+dist/
+
+# Vendored binaries and model weights: large, and reproducible via
+# scripts/setup_windows.ps1 and `ollama pull`.
+vendor/
+models/*.gguf
+models/*.gguf-*
+
+# Benchmark output is kept in the tree deliberately: the point of the project is
+# the comparison, so a run's report is evidence worth keeping.
+results/_smoke/
+results/_*/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
