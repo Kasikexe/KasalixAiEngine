@@ -41,6 +41,41 @@ def engine_label(engine: str) -> str:
     return {"kasalix": "Kasalix Engine", "ollama": "Ollama"}.get(engine, engine)
 
 
+def _side_by_side(payload: dict[str, Any]) -> list[tuple[str, list[str], list[tuple[str, list[str]]]]]:
+    """Join both engines' captured answers per prompt, for human side-by-side review.
+
+    Returns ``[(model, [engine labels], [(prompt_id, [answer per engine])])]``.
+    Only prompts that produced at least one answer are included; the prompt order
+    comes from the first engine that ran the suite.
+    """
+    reports = [r for r in payload.get("results", []) if r.get("prompt_results")]
+    joined: list[tuple[str, list[str], list[tuple[str, list[str]]]]] = []
+    for model in dict.fromkeys(r["model"] for r in reports):
+        per_model = [r for r in reports if r["model"] == model]
+        by_engine = {
+            r["engine"]: {p["prompt_id"]: p for p in r["prompt_results"]} for r in per_model
+        }
+        labels = [engine_label(r["engine"]) for r in per_model]
+        order = list(next(iter(by_engine.values())))
+        rows: list[tuple[str, list[str]]] = []
+        for prompt_id in order:
+            answers = [
+                ((by_engine[r["engine"]].get(prompt_id) or {}).get("answer") or "").strip()
+                or "(no answer)"
+                for r in per_model
+            ]
+            rows.append((prompt_id, answers))
+        joined.append((model, labels, rows))
+    return joined
+
+
+def _md_answer(text: str, limit: int = 280) -> str:
+    """Make a model answer safe inside a markdown table cell, keeping line breaks."""
+    escaped = html.escape(text.replace("\r\n", "\n"))
+    escaped = escaped.replace("|", "\\|").replace("\n", "<br>")
+    return escaped[:limit] + "…" if len(escaped) > limit else escaped
+
+
 def backend_label(report: dict[str, Any]) -> str:
     """A short, honest description of the backend that served this report."""
     backend = report.get("backend") or {}
@@ -219,6 +254,28 @@ def render_markdown(payload: dict[str, Any]) -> str:
                 lines.append(f"| {category} | " + " | ".join(cells) + " |")
             lines.append("")
 
+    # ---- outputs side by side -----------------------------------------------
+    # The deterministic checks score mechanically; these are the answers a
+    # human needs to read to judge the manual prompts (and to sanity-check the
+    # machine verdicts), captured verbatim from both engines.
+    joined = _side_by_side(payload)
+    if joined:
+        lines.append("## Outputs side by side")
+        lines.append("")
+        lines.append("Every prompt's answer from each engine, captured verbatim for")
+        lines.append("human review. Manual prompts are judged here, not scored.")
+        lines.append("")
+        for model, labels, rows in joined:
+            lines.append(f"### `{model}`")
+            lines.append("")
+            lines.append("| Prompt | " + " | ".join(labels) + " |")
+            lines.append("|---" * (len(labels) + 1) + "|")
+            for prompt_id, answers in rows:
+                lines.append(
+                    f"| `{prompt_id}` | " + " | ".join(_md_answer(a) for a in answers) + " |"
+                )
+            lines.append("")
+
     # ---- how to read the memory numbers -------------------------------------
     lines.append("## Reading the memory numbers")
     lines.append("")
@@ -342,6 +399,26 @@ def render_html(payload: dict[str, Any]) -> str:
             f"<h4>By category</h4>"
             f"<table><thead><tr><th>Category</th>{head}</tr></thead><tbody>{cat_rows}</tbody></table>"
         )
+
+    def outputs_table() -> str:
+        blocks: list[str] = []
+        for model, labels, rows in _side_by_side(payload):
+            head = "".join(f"<th>{html.escape(label)}</th>" for label in labels)
+            body = "".join(
+                "<tr><td><code>" + html.escape(prompt_id) + "</code></td>"
+                + "".join(
+                    "<td>" + html.escape(answer).replace("\n", "<br>") + "</td>"
+                    for answer in answers
+                )
+                + "</tr>"
+                for prompt_id, answers in rows
+            )
+            blocks.append(
+                f"<h3>{html.escape(model)}</h3>"
+                f"<table><thead><tr><th>Prompt</th>{head}</tr></thead>"
+                f"<tbody>{body}</tbody></table>"
+            )
+        return "".join(blocks) or "<p class='na'>No captured outputs.</p>"
 
     def backend_table() -> str:
         rows = "".join(
@@ -476,6 +553,11 @@ def render_html(payload: dict[str, Any]) -> str:
   <p class="sub">Deterministic checks only. Manual-review prompts are captured but unscored.</p>
   {tie_note}
   {quality_table()}
+
+  <h2>Outputs side by side</h2>
+  <p class="sub">Every prompt's answer from each engine, captured verbatim for human
+     review. Manual prompts are judged here, not scored.</p>
+  {outputs_table()}
 
   <h2>Reading the memory numbers</h2>
   <p class="note">Peak RSS is <strong>not</strong> a like-for-like comparison and should not be read

@@ -254,23 +254,31 @@ async def run_engine(
 
     try:
         # ---- cold start: full model load, then one timed request -----------
-        cold_started = time.perf_counter()
-        await provider.load()
-        load_done = time.perf_counter()
+        # Every repetition starts from no resident model (unload first), so the
+        # reported median is of genuinely independent cold starts, matching the
+        # warm repetitions rather than being a single sample.
+        cold_runs: list[RequestMetrics] = []
+        cold_starts_ms: list[float] = []
+        for _ in range(repetitions):
+            await provider.unload()
+            cold_started = time.perf_counter()
+            await provider.load()
+            load_done = time.perf_counter()
 
-        metrics, text, reasoning = await measure_stream(
-            provider,
-            suite[0]["prompt"],
-            params,
-            engine=engine,
-            model=model,
-            prompt_id=f"{suite[0]['id']}:cold",
-            mode="cold",
-            backend=provider.backend_info(),
-            extra_process_names=footprint_names,
-        )
-        report.cold_start_ms = (load_done - cold_started) * 1000 + metrics.total_ms
-        cold_runs = [metrics]
+            metrics, _text, _reasoning = await measure_stream(
+                provider,
+                suite[0]["prompt"],
+                params,
+                engine=engine,
+                model=model,
+                prompt_id=f"{suite[0]['id']}:cold",
+                mode="cold",
+                backend=provider.backend_info(),
+                extra_process_names=footprint_names,
+            )
+            cold_starts_ms.append((load_done - cold_started) * 1000 + metrics.total_ms)
+            cold_runs.append(metrics)
+        report.cold_start_ms = median(cold_starts_ms)
 
         # ---- warm runs: repeated requests, median of the repetitions --------
         warm_runs: list[RequestMetrics] = []
