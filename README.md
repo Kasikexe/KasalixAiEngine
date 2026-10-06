@@ -199,8 +199,9 @@ warm start, a deterministic quality suite, and the backend each engine *actually
 the running llama-server's log for us and the PROCESSOR column of `ollama ps` for Ollama — printed
 in every report even when unflattering. Output: `results/<timestamp>/{report.md,results.json,index.html}`.
 
-Headline from the committed run (`qwen3:1.7b`, thinking disabled on both sides, median of 3):
-Kasalix ~258 tok/s decode at ~26 ms TTFT vs Ollama ~183 tok/s at ~271 ms TTFT; backends
-`vulkan` / `AMD Radeon RX 7800 XT` vs `100% GPU`; quality 60/60 both (the suite did not
-discriminate). Read the report's memory caveat before drawing efficiency conclusions from RSS —
-the two engines account for model memory in host RAM vs VRAM differently.
+Headline from the committed run (`qwen3:1.7b`, thinking disabled on both sides, median of 3 warm
+runs and 3 independent cold starts): Kasalix ~254 tok/s decode at ~28 ms TTFT vs Ollama ~176 tok/s
+at ~295 ms TTFT; backends `vulkan` / `AMD Radeon RX 7800 XT` vs `100% GPU`; quality 60/60
+both (the suite did not discriminate). The report also renders every prompt's answer from both
+engines side by side for human review. Read the memory caveat before drawing efficiency conclusions
+from RSS — the two engines account for model memory in host RAM vs VRAM differently.
