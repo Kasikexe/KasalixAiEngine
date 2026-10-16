@@ -12,6 +12,10 @@ vendor/
 models/*.gguf
 models/*.gguf-*
 
+# Repaired copies of GGUF metadata, cached per source blob. Regenerable with
+# `python -m engine.gguf_repair`; `models/*.gguf` does not reach into here.
+models/patched/
+
 # Benchmark output is kept in the tree deliberately: the point of the project is
 # the comparison, so a run's report is evidence worth keeping.
 results/_smoke/
@@ -25,3 +29,6 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Local agent tooling state
+.freebuff/
