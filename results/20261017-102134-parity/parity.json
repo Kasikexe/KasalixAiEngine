@@ -1,0 +1,103 @@
+{
+  "date_utc": "2026-10-17T08:21:34.059344+00:00",
+  "engine": "C:\\Users\\filik\\Documents\\GitHub\\KasalixAiEngine\\build\\strict\\kasalix-engine.exe",
+  "engine_sha256": "faf4827c6ebb728fbd73abce2c72092f6eb2f4da4d5a17240bb64e27d17511ce",
+  "model": "C:\\Users\\filik\\Documents\\GitHub\\KasalixAiEngine\\models\\SmolLM2-135M-Instruct-Q8_0.gguf",
+  "ollama_model": "local/smollm2:q8",
+  "max_new_tokens": 32,
+  "threads": 16,
+  "decoding": "greedy (temperature 0, seed 0, CPU only for both runtimes)",
+  "interpretation": "Greedy decoding is only token-identical while the two runtimes agree on the argmax logit at every step. The engine accumulates Q8_0 blocks in float32 while llama.cpp accumulates in int32, so a near-tie can flip after some tokens; the roadmap does not require bit-identical kernels. Coherent-but-different continuations are reported as DIFFERS rather than silently passed.",
+  "prompts": [
+    {
+      "prompt": "What is the capital of France?",
+      "engine": {
+        "failure": false,
+        "text": "The capital of France is Paris. Paris is a city located in the northern part of the country, and it is known for its historical landmarks, cultural institutions,",
+        "prompt_tokens": 16,
+        "generated_tokens": 32,
+        "finish_reason": "length"
+      },
+      "reference": {
+        "failure": false,
+        "text": "The capital of France is Paris. Paris is a city located in the northern part of the country, and it is known for its historical landmarks, cultural institutions,",
+        "prompt_tokens": 16,
+        "generated_tokens": 32,
+        "finish_reason": "length"
+      },
+      "match": true,
+      "prompt_tokens_match": true,
+      "first_difference": null,
+      "engine_tokens": 32,
+      "reference_tokens": 32
+    },
+    {
+      "prompt": "Write a short paragraph about the ocean.",
+      "engine": {
+        "failure": false,
+        "text": "The ocean is a vast, mysterious, and awe-inspiring landscape that stretches across the globe, teeming with life and mystery. Its surface is dotted with towering",
+        "prompt_tokens": 17,
+        "generated_tokens": 32,
+        "finish_reason": "length"
+      },
+      "reference": {
+        "failure": false,
+        "text": "The ocean is a vast, mysterious, and awe-inspiring landscape that stretches across the globe, teeming with life and mystery. Its depths are vast and mysterious",
+        "prompt_tokens": 17,
+        "generated_tokens": 32,
+        "finish_reason": "length"
+      },
+      "match": false,
+      "prompt_tokens_match": true,
+      "first_difference": 129,
+      "engine_tokens": 32,
+      "reference_tokens": 32
+    },
+    {
+      "prompt": "List three primary colors.",
+      "engine": {
+        "failure": false,
+        "text": "Three primary colors are:\n\nRed, Blue, and Yellow.\n\nRed is the most common primary color, and it is the most versatile and widely",
+        "prompt_tokens": 14,
+        "generated_tokens": 32,
+        "finish_reason": "length"
+      },
+      "reference": {
+        "failure": false,
+        "text": "Three primary colors are:\n\nRed, Blue, and Yellow.\n\nRed is the most common primary color, and it is the most versatile and widely",
+        "prompt_tokens": 14,
+        "generated_tokens": 32,
+        "finish_reason": "length"
+      },
+      "match": true,
+      "prompt_tokens_match": true,
+      "first_difference": null,
+      "engine_tokens": 32,
+      "reference_tokens": 32
+    },
+    {
+      "prompt": "A transformer is a neural network architecture built around attention. Each layer projects its input into queries, keys and values.\n\nIn one sentence, what is the passage about?",
+      "engine": {
+        "failure": false,
+        "text": "The passage about a transformer is about the neural network architecture used to process input data. It explains how the transformer is used to process input data, and how it",
+        "prompt_tokens": 44,
+        "generated_tokens": 32,
+        "finish_reason": "length"
+      },
+      "reference": {
+        "failure": false,
+        "text": "The passage about a transformer is about the neural network architecture used to process input data, specifically the attention mechanism.",
+        "prompt_tokens": 44,
+        "generated_tokens": 23,
+        "finish_reason": "stop"
+      },
+      "match": false,
+      "prompt_tokens_match": true,
+      "first_difference": 99,
+      "engine_tokens": 32,
+      "reference_tokens": 23
+    }
+  ],
+  "matching_prompts": 2,
+  "total_prompts": 4
+}

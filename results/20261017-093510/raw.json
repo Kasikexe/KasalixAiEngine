@@ -1,0 +1,1147 @@
+{
+  "environment": {
+    "date_utc": "2026-10-17T07:35:10.867890+00:00",
+    "platform": "Windows-10-10.0.26200-SP0",
+    "machine": "AMD64",
+    "processor": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+    "cpu_count": 16,
+    "ram_gb": 31.1,
+    "gpu": "AMD Radeon(TM) Graphics; AMD Radeon RX 7800 XT",
+    "engine": "C:\\Users\\filik\\Documents\\GitHub\\KasalixAiEngine\\build\\dev\\kasalix-engine.exe",
+    "engine_version": "kasalix-engine 1.0.0",
+    "engine_build_commit": "41f9d01bc632fc84d5ccba1504531a96cc05c38f",
+    "engine_working_tree_dirty": true,
+    "ollama_version": "ollama version is 0.40.5",
+    "model_file": "SmolLM2-135M-Instruct-Q8_0.gguf",
+    "model_sha256": "5a1395716f7913741cc51d98581b9b1228d80987a9f7d3664106742eb06bba83",
+    "model_bytes": 144811360,
+    "ollama_model": "local/smollm2:q8",
+    "engine_model_info": {
+      "model_file": "SmolLM2-135M-Instruct-Q8_0.gguf",
+      "model_name": "Smollm2 135M 8k Lc100K Mix1 Ep2",
+      "format": "GGUF v3",
+      "architecture": "llama",
+      "quantization": "F32+Q8_0",
+      "tokenizer": "gpt2",
+      "tokenizer_pre": "smollm",
+      "tokenizer_unrepresentable_bytes": 21,
+      "vocabulary_size": 49152,
+      "context_length": 8192,
+      "context_limit": 8192,
+      "layer_count": 30,
+      "hidden_size": 576,
+      "head_count": 9,
+      "head_count_kv": 3,
+      "feed_forward_size": 1536,
+      "weight_bytes": 143025408,
+      "prompt_format": "chatml",
+      "backend": "cpu",
+      "device": "host-cpu",
+      "threads": 16,
+      "load_ms": 62.478,
+      "tied_output": true,
+      "capabilities": {
+        "text_input": true,
+        "text_output": true,
+        "chat": true,
+        "image_input": false,
+        "audio_input": false,
+        "audio_output": false,
+        "tool_calling": false,
+        "gpu": false
+      }
+    },
+    "runs_requested": 3,
+    "warmups": 1,
+    "comparison_note": "Both runtimes loaded the same GGUF file. Ollama was forced to CPU with num_gpu=0; the engine has no GPU backend in 1.0.0. The engine is a one-process-per-request CLI, so every measured engine request includes a cold model load. Both runtimes used the model's ChatML chat format with no system message. Ollama was unloaded before every measured request so its prompt-prefix cache could not be reused; the engine is a one-process-per-request CLI that never caches a prompt."
+  },
+  "suite": [
+    {
+      "id": "short-short",
+      "description": "Short prompt, short answer",
+      "prompt": "What is the capital of France?",
+      "max_new_tokens": 16
+    },
+    {
+      "id": "long-short",
+      "description": "Long prompt, short answer",
+      "prompt": "A transformer is a neural network architecture built around attention. Each layer projects its input into queries, keys and values, then mixes information between positions according to how well each query matches each key. Because attention has no inherent notion of order, positional information is injected separately, for example with rotary embeddings. Feed-forward layers follow attention in each block, normally with a gated activation such as SwiGLU. Residual connections and normalization keep gradients well behaved during training. Decoder-only transformers predict the next token at every position, which allows a single forward pass over a prompt to train the model on many predictions at once. At inference time the same operation is repeated one token at a time: the prompt is processed, a token is selected from the final logits, and the sequence grows. A key-value cache avoids recomputing earlier positions, at the cost of memory that grows with context length. Quantization reduces the memory and bandwidth required for the weight matrices by storing them with lower precision, while activations usually remain in floating point.\n\nIn one sentence, what is the passage about?",
+      "max_new_tokens": 24
+    },
+    {
+      "id": "short-long",
+      "description": "Short prompt, long answer",
+      "prompt": "Write a short paragraph about the ocean.",
+      "max_new_tokens": 64
+    },
+    {
+      "id": "repeat",
+      "description": "Three consecutive short requests",
+      "prompt": "Name one primary color.",
+      "max_new_tokens": 8,
+      "repeats": 3
+    }
+  ],
+  "cases": [
+    {
+      "id": "short-short",
+      "description": "Short prompt, short answer",
+      "repeat": 0,
+      "max_new_tokens": 16,
+      "prompt": "What is the capital of France?",
+      "prompt_tokens_reference": 16,
+      "engine": [
+        {
+          "model_file": "SmolLM2-135M-Instruct-Q8_0.gguf",
+          "model_name": "Smollm2 135M 8k Lc100K Mix1 Ep2",
+          "architecture": "llama",
+          "quantization": "F32+Q8_0",
+          "backend": "cpu",
+          "device": "host-cpu",
+          "threads": 16,
+          "prompt_format": "chatml",
+          "output": "The capital of France is Paris. Paris is a city located in the northern part",
+          "finish_reason": "length",
+          "stop_token": -1,
+          "prompt_tokens": 16,
+          "generated_tokens": 16,
+          "timings_ms": {
+            "model_load": 68.36,
+            "time_to_first_token": 104.0,
+            "prompt_processing": 103.97,
+            "generation": 1633.07,
+            "total": 1737.48
+          },
+          "throughput": {
+            "prompt_tokens_per_second": 153.89,
+            "generation_tokens_per_second": 9.19
+          },
+          "peak_memory": {
+            "resident_bytes": 205778944,
+            "source": "windows_psapi"
+          },
+          "wall_ms": 1825.8960999955889,
+          "failure": false
+        },
+        {
+          "model_file": "SmolLM2-135M-Instruct-Q8_0.gguf",
+          "model_name": "Smollm2 135M 8k Lc100K Mix1 Ep2",
+          "architecture": "llama",
+          "quantization": "F32+Q8_0",
+          "backend": "cpu",
+          "device": "host-cpu",
+          "threads": 16,
+          "prompt_format": "chatml",
+          "output": "The capital of France is Paris. Paris is a city located in the northern part",
+          "finish_reason": "length",
+          "stop_token": -1,
+          "prompt_tokens": 16,
+          "generated_tokens": 16,
+          "timings_ms": {
+            "model_load": 63.03,
+            "time_to_first_token": 102.6,
+            "prompt_processing": 102.58,
+            "generation": 1630.32,
+            "total": 1733.33
+          },
+          "throughput": {
+            "prompt_tokens_per_second": 155.98,
+            "generation_tokens_per_second": 9.2
+          },
+          "peak_memory": {
+            "resident_bytes": 205832192,
+            "source": "windows_psapi"
+          },
+          "wall_ms": 1817.1591000282206,
+          "failure": false
+        },
+        {
+          "model_file": "SmolLM2-135M-Instruct-Q8_0.gguf",
+          "model_name": "Smollm2 135M 8k Lc100K Mix1 Ep2",
+          "architecture": "llama",
+          "quantization": "F32+Q8_0",
+          "backend": "cpu",
+          "device": "host-cpu",
+          "threads": 16,
+          "prompt_format": "chatml",
+          "output": "The capital of France is Paris. Paris is a city located in the northern part",
+          "finish_reason": "length",
+          "stop_token": -1,
+          "prompt_tokens": 16,
+          "generated_tokens": 16,
+          "timings_ms": {
+            "model_load": 57.5,
+            "time_to_first_token": 66.62,
+            "prompt_processing": 66.59,
+            "generation": 1640.84,
+            "total": 1707.87
+          },
+          "throughput": {
+            "prompt_tokens_per_second": 240.27,
+            "generation_tokens_per_second": 9.14
+          },
+          "peak_memory": {
+            "resident_bytes": 205770752,
+            "source": "windows_psapi"
+          },
+          "wall_ms": 1785.4249000083655,
+          "failure": false
+        }
+      ],
+      "ollama": [
+        {
+          "failure": false,
+          "wall_ms": 353.87960000662133,
+          "response": "The capital of France is Paris. Paris is a city located in the northern part",
+          "done_reason": "length",
+          "prompt_tokens": 16,
+          "generated_tokens": 16,
+          "load_ms": 268.291,
+          "prompt_processing_ms": 9.916,
+          "generation_ms": 46.811,
+          "total_ms": 327.4277
+        },
+        {
+          "failure": false,
+          "wall_ms": 328.63139998517,
+          "response": "The capital of France is Paris. Paris is a city located in the northern part",
+          "done_reason": "length",
+          "prompt_tokens": 16,
+          "generated_tokens": 16,
+          "load_ms": 268.1098,
+          "prompt_processing_ms": 9.578,
+          "generation_ms": 46.76,
+          "total_ms": 326.5949
+        },
+        {
+          "failure": false,
+          "wall_ms": 330.03670000471175,
+          "response": "The capital of France is Paris. Paris is a city located in the northern part",
+          "done_reason": "length",
+          "prompt_tokens": 16,
+          "generated_tokens": 16,
+          "load_ms": 270.7347,
+          "prompt_processing_ms": 9.505,
+          "generation_ms": 45.456,
+          "total_ms": 328.2232
+        }
+      ],
+      "ollama_ps": [
+        {
+          "name": "local/smollm2:q8",
+          "model": "local/smollm2:q8",
+          "size": 379458682,
+          "digest": "ed06d812a4346578250e7ea9e9f1f448244da978ab209b6da66c8d0d8b1e82b9",
+          "details": {
+            "parent_model": "",
+            "format": "gguf",
+            "family": "llama",
+            "families": [
+              "llama"
+            ],
+            "parameter_size": "134.52M",
+            "quantization_level": "Q8_0"
+          },
+          "expires_at": "2026-10-17T09:45:24.0186175+02:00",
+          "size_vram": 0,
+          "context_length": 8192,
+          "runner": "llamacpp"
+        }
+      ],
+      "prompt_tokens_engine": 16,
+      "prompt_tokens_ollama": 16,
+      "tokenization_matches": true
+    },
+    {
+      "id": "long-short",
+      "description": "Long prompt, short answer",
+      "repeat": 0,
+      "max_new_tokens": 24,
+      "prompt": "A transformer is a neural network architecture built around attention. Each layer projects its input into queries, keys and values, then mixes information between positions according to how well each query matches each key. Because attention has no inherent notion of order, positional information is injected separately, for example with rotary embeddings. Feed-forward layers follow attention in each block, normally with a gated activation such as SwiGLU. Residual connections and normalization keep gradients well behaved during training. Decoder-only transformers predict the next token at every position, which allows a single forward pass over a prompt to train the model on many predictions at once. At inference time the same operation is repeated one token at a time: the prompt is processed, a token is selected from the final logits, and the sequence grows. A key-value cache avoids recomputing earlier positions, at the cost of memory that grows with context length. Quantization reduces the memory and bandwidth required for the weight matrices by storing them with lower precision, while activations usually remain in floating point.\n\nIn one sentence, what is the passage about?",
+      "prompt_tokens_reference": 233,
+      "engine": [
+        {
+          "model_file": "SmolLM2-135M-Instruct-Q8_0.gguf",
+          "model_name": "Smollm2 135M 8k Lc100K Mix1 Ep2",
+          "architecture": "llama",
+          "quantization": "F32+Q8_0",
+          "backend": "cpu",
+          "device": "host-cpu",
+          "threads": 16,
+          "prompt_format": "chatml",
+          "output": "The passage about a transformer architecture is about the use of attention to improve the performance of neural networks.",
+          "finish_reason": "eos",
+          "stop_token": 2,
+          "prompt_tokens": 233,
+          "generated_tokens": 20,
+          "timings_ms": {
+            "model_load": 70.46,
+            "time_to_first_token": 919.17,
+            "prompt_processing": 919.15,
+            "generation": 18429.27,
+            "total": 19349.01
+          },
+          "throughput": {
+            "prompt_tokens_per_second": 253.5,
+            "generation_tokens_per_second": 1.03
+          },
+          "peak_memory": {
+            "resident_bytes": 205758464,
+            "source": "windows_psapi"
+          },
+          "wall_ms": 19441.718099988066,
+          "failure": false
+        },
+        {
+          "model_file": "SmolLM2-135M-Instruct-Q8_0.gguf",
+          "model_name": "Smollm2 135M 8k Lc100K Mix1 Ep2",
+          "architecture": "llama",
+          "quantization": "F32+Q8_0",
+          "backend": "cpu",
+          "device": "host-cpu",
+          "threads": 16,
+          "prompt_format": "chatml",
+          "output": "The passage about a transformer architecture is about the use of attention to improve the performance of neural networks.",
+          "finish_reason": "eos",
+          "stop_token": 2,
+          "prompt_tokens": 233,
+          "generated_tokens": 20,
+          "timings_ms": {
+            "model_load": 65.15,
+            "time_to_first_token": 917.93,
+            "prompt_processing": 917.9,
+            "generation": 18418.35,
+            "total": 19336.84
+          },
+          "throughput": {
+            "prompt_tokens_per_second": 253.84,
+            "generation_tokens_per_second": 1.03
+          },
+          "peak_memory": {
+            "resident_bytes": 205737984,
+            "source": "windows_psapi"
+          },
+          "wall_ms": 19424.77539999527,
+          "failure": false
+        },
+        {
+          "model_file": "SmolLM2-135M-Instruct-Q8_0.gguf",
+          "model_name": "Smollm2 135M 8k Lc100K Mix1 Ep2",
+          "architecture": "llama",
+          "quantization": "F32+Q8_0",
+          "backend": "cpu",
+          "device": "host-cpu",
+          "threads": 16,
+          "prompt_format": "chatml",
+          "output": "The passage about a transformer architecture is about the use of attention to improve the performance of neural networks.",
+          "finish_reason": "eos",
+          "stop_token": 2,
+          "prompt_tokens": 233,
+          "generated_tokens": 20,
+          "timings_ms": {
+            "model_load": 63.17,
+            "time_to_first_token": 899.06,
+            "prompt_processing": 899.04,
+            "generation": 18443.42,
+            "total": 19343.04
+          },
+          "throughput": {
+            "prompt_tokens_per_second": 259.17,
+            "generation_tokens_per_second": 1.03
+          },
+          "peak_memory": {
+            "resident_bytes": 205783040,
+            "source": "windows_psapi"
+          },
+          "wall_ms": 19428.238799999235,
+          "failure": false
+        }
+      ],
+      "ollama": [
+        {
+          "failure": false,
+          "wall_ms": 475.4757999908179,
+          "response": "The passage about a transformer architecture is about the use of attention to improve the performance of neural networks.",
+          "done_reason": "stop",
+          "prompt_tokens": 233,
+          "generated_tokens": 21,
+          "load_ms": 271.6991,
+          "prompt_processing_ms": 108.848,
+          "generation_ms": 71.914,
+          "total_ms": 456.0211
+        },
+        {
+          "failure": false,
+          "wall_ms": 449.6842999942601,
+          "response": "The passage about a transformer architecture is about the use of attention to improve the performance of neural networks.",
+          "done_reason": "stop",
+          "prompt_tokens": 233,
+          "generated_tokens": 21,
+          "load_ms": 269.1659,
+          "prompt_processing_ms": 109.178,
+          "generation_ms": 65.677,
+          "total_ms": 447.1443
+        },
+        {
+          "failure": false,
+          "wall_ms": 456.27240001340397,
+          "response": "The passage about a transformer architecture is about the use of attention to improve the performance of neural networks.",
+          "done_reason": "stop",
+          "prompt_tokens": 233,
+          "generated_tokens": 21,
+          "load_ms": 271.234,
+          "prompt_processing_ms": 99.895,
+          "generation_ms": 64.251,
+          "total_ms": 438.6859
+        }
+      ],
+      "ollama_ps": [
+        {
+          "name": "local/smollm2:q8",
+          "model": "local/smollm2:q8",
+          "size": 379458682,
+          "digest": "ed06d812a4346578250e7ea9e9f1f448244da978ab209b6da66c8d0d8b1e82b9",
+          "details": {
+            "parent_model": "",
+            "format": "gguf",
+            "family": "llama",
+            "families": [
+              "llama"
+            ],
+            "parameter_size": "134.52M",
+            "quantization_level": "Q8_0"
+          },
+          "expires_at": "2026-10-17T09:46:47.6192095+02:00",
+          "size_vram": 0,
+          "context_length": 8192,
+          "runner": "llamacpp"
+        }
+      ],
+      "prompt_tokens_engine": 233,
+      "prompt_tokens_ollama": 233,
+      "tokenization_matches": true
+    },
+    {
+      "id": "short-long",
+      "description": "Short prompt, long answer",
+      "repeat": 0,
+      "max_new_tokens": 64,
+      "prompt": "Write a short paragraph about the ocean.",
+      "prompt_tokens_reference": 17,
+      "engine": [
+        {
+          "model_file": "SmolLM2-135M-Instruct-Q8_0.gguf",
+          "model_name": "Smollm2 135M 8k Lc100K Mix1 Ep2",
+          "architecture": "llama",
+          "quantization": "F32+Q8_0",
+          "backend": "cpu",
+          "device": "host-cpu",
+          "threads": 16,
+          "prompt_format": "chatml",
+          "output": "The ocean is a vast, mysterious, and awe-inspiring landscape that stretches across the globe, teeming with life and mystery. Its surface is dotted with towering mountains, crystal-clear waters, and an endless expanse of blue. The ocean's surface is home to a diverse array of marine life, from the majestic blue",
+          "finish_reason": "length",
+          "stop_token": -1,
+          "prompt_tokens": 17,
+          "generated_tokens": 64,
+          "timings_ms": {
+            "model_load": 68.26,
+            "time_to_first_token": 107.07,
+            "prompt_processing": 107.05,
+            "generation": 12865.6,
+            "total": 12974.41
+          },
+          "throughput": {
+            "prompt_tokens_per_second": 158.81,
+            "generation_tokens_per_second": 4.9
+          },
+          "peak_memory": {
+            "resident_bytes": 205750272,
+            "source": "windows_psapi"
+          },
+          "wall_ms": 13064.138099987758,
+          "failure": false
+        },
+        {
+          "model_file": "SmolLM2-135M-Instruct-Q8_0.gguf",
+          "model_name": "Smollm2 135M 8k Lc100K Mix1 Ep2",
+          "architecture": "llama",
+          "quantization": "F32+Q8_0",
+          "backend": "cpu",
+          "device": "host-cpu",
+          "threads": 16,
+          "prompt_format": "chatml",
+          "output": "The ocean is a vast, mysterious, and awe-inspiring landscape that stretches across the globe, teeming with life and mystery. Its surface is dotted with towering mountains, crystal-clear waters, and an endless expanse of blue. The ocean's surface is home to a diverse array of marine life, from the majestic blue",
+          "finish_reason": "length",
+          "stop_token": -1,
+          "prompt_tokens": 17,
+          "generated_tokens": 64,
+          "timings_ms": {
+            "model_load": 63.64,
+            "time_to_first_token": 106.59,
+            "prompt_processing": 106.57,
+            "generation": 12780.04,
+            "total": 12888.4
+          },
+          "throughput": {
+            "prompt_tokens_per_second": 159.52,
+            "generation_tokens_per_second": 4.93
+          },
+          "peak_memory": {
+            "resident_bytes": 205803520,
+            "source": "windows_psapi"
+          },
+          "wall_ms": 12973.185200011358,
+          "failure": false
+        },
+        {
+          "model_file": "SmolLM2-135M-Instruct-Q8_0.gguf",
+          "model_name": "Smollm2 135M 8k Lc100K Mix1 Ep2",
+          "architecture": "llama",
+          "quantization": "F32+Q8_0",
+          "backend": "cpu",
+          "device": "host-cpu",
+          "threads": 16,
+          "prompt_format": "chatml",
+          "output": "The ocean is a vast, mysterious, and awe-inspiring landscape that stretches across the globe, teeming with life and mystery. Its surface is dotted with towering mountains, crystal-clear waters, and an endless expanse of blue. The ocean's surface is home to a diverse array of marine life, from the majestic blue",
+          "finish_reason": "length",
+          "stop_token": -1,
+          "prompt_tokens": 17,
+          "generated_tokens": 64,
+          "timings_ms": {
+            "model_load": 59.01,
+            "time_to_first_token": 91.87,
+            "prompt_processing": 91.85,
+            "generation": 12777.22,
+            "total": 12870.89
+          },
+          "throughput": {
+            "prompt_tokens_per_second": 185.09,
+            "generation_tokens_per_second": 4.93
+          },
+          "peak_memory": {
+            "resident_bytes": 205684736,
+            "source": "windows_psapi"
+          },
+          "wall_ms": 12950.54250000976,
+          "failure": false
+        }
+      ],
+      "ollama": [
+        {
+          "failure": false,
+          "wall_ms": 492.03969998052344,
+          "response": "The ocean is a vast, mysterious, and awe-inspiring landscape that stretches across the globe, teeming with life and mystery. Its depths are vast and mysterious, with the ocean floor stretching as far as the eye can see, and the surface is dotted with towering mountains, coral reefs, and shipwrecks. The ocean",
+          "done_reason": "length",
+          "prompt_tokens": 17,
+          "generated_tokens": 64,
+          "load_ms": 271.4037,
+          "prompt_processing_ms": 10.035,
+          "generation_ms": 192.633,
+          "total_ms": 476.1849
+        },
+        {
+          "failure": false,
+          "wall_ms": 487.38310000044294,
+          "response": "The ocean is a vast, mysterious, and awe-inspiring landscape that stretches across the globe, teeming with life and mystery. Its depths are vast and mysterious, with the ocean floor stretching as far as the eye can see, and the surface is dotted with towering mountains, coral reefs, and shipwrecks. The ocean",
+          "done_reason": "length",
+          "prompt_tokens": 17,
+          "generated_tokens": 64,
+          "load_ms": 267.6947,
+          "prompt_processing_ms": 9.684,
+          "generation_ms": 191.895,
+          "total_ms": 471.8325
+        },
+        {
+          "failure": false,
+          "wall_ms": 487.54400000325404,
+          "response": "The ocean is a vast, mysterious, and awe-inspiring landscape that stretches across the globe, teeming with life and mystery. Its depths are vast and mysterious, with the ocean floor stretching as far as the eye can see, and the surface is dotted with towering mountains, coral reefs, and shipwrecks. The ocean",
+          "done_reason": "length",
+          "prompt_tokens": 17,
+          "generated_tokens": 64,
+          "load_ms": 271.2418,
+          "prompt_processing_ms": 10.335,
+          "generation_ms": 189.214,
+          "total_ms": 473.3324
+        }
+      ],
+      "ollama_ps": [
+        {
+          "name": "local/smollm2:q8",
+          "model": "local/smollm2:q8",
+          "size": 379458682,
+          "digest": "ed06d812a4346578250e7ea9e9f1f448244da978ab209b6da66c8d0d8b1e82b9",
+          "details": {
+            "parent_model": "",
+            "format": "gguf",
+            "family": "llama",
+            "families": [
+              "llama"
+            ],
+            "parameter_size": "134.52M",
+            "quantization_level": "Q8_0"
+          },
+          "expires_at": "2026-10-17T09:47:45.6914291+02:00",
+          "size_vram": 0,
+          "context_length": 8192,
+          "runner": "llamacpp"
+        }
+      ],
+      "prompt_tokens_engine": 17,
+      "prompt_tokens_ollama": 17,
+      "tokenization_matches": true
+    },
+    {
+      "id": "repeat",
+      "description": "Three consecutive short requests",
+      "repeat": 0,
+      "max_new_tokens": 8,
+      "prompt": "Name one primary color.",
+      "prompt_tokens_reference": 14,
+      "engine": [
+        {
+          "model_file": "SmolLM2-135M-Instruct-Q8_0.gguf",
+          "model_name": "Smollm2 135M 8k Lc100K Mix1 Ep2",
+          "architecture": "llama",
+          "quantization": "F32+Q8_0",
+          "backend": "cpu",
+          "device": "host-cpu",
+          "threads": 16,
+          "prompt_format": "chatml",
+          "output": "The primary color is often referred to as",
+          "finish_reason": "length",
+          "stop_token": -1,
+          "prompt_tokens": 14,
+          "generated_tokens": 8,
+          "timings_ms": {
+            "model_load": 63.03,
+            "time_to_first_token": 98.56,
+            "prompt_processing": 98.53,
+            "generation": 639.81,
+            "total": 738.56
+          },
+          "throughput": {
+            "prompt_tokens_per_second": 142.08,
+            "generation_tokens_per_second": 10.94
+          },
+          "peak_memory": {
+            "resident_bytes": 205721600,
+            "source": "windows_psapi"
+          },
+          "wall_ms": 821.1369999917224,
+          "failure": false
+        },
+        {
+          "model_file": "SmolLM2-135M-Instruct-Q8_0.gguf",
+          "model_name": "Smollm2 135M 8k Lc100K Mix1 Ep2",
+          "architecture": "llama",
+          "quantization": "F32+Q8_0",
+          "backend": "cpu",
+          "device": "host-cpu",
+          "threads": 16,
+          "prompt_format": "chatml",
+          "output": "The primary color is often referred to as",
+          "finish_reason": "length",
+          "stop_token": -1,
+          "prompt_tokens": 14,
+          "generated_tokens": 8,
+          "timings_ms": {
+            "model_load": 76.93,
+            "time_to_first_token": 95.56,
+            "prompt_processing": 95.52,
+            "generation": 642.74,
+            "total": 738.49
+          },
+          "throughput": {
+            "prompt_tokens_per_second": 146.56,
+            "generation_tokens_per_second": 10.89
+          },
+          "peak_memory": {
+            "resident_bytes": 205754368,
+            "source": "windows_psapi"
+          },
+          "wall_ms": 836.0823999973945,
+          "failure": false
+        },
+        {
+          "model_file": "SmolLM2-135M-Instruct-Q8_0.gguf",
+          "model_name": "Smollm2 135M 8k Lc100K Mix1 Ep2",
+          "architecture": "llama",
+          "quantization": "F32+Q8_0",
+          "backend": "cpu",
+          "device": "host-cpu",
+          "threads": 16,
+          "prompt_format": "chatml",
+          "output": "The primary color is often referred to as",
+          "finish_reason": "length",
+          "stop_token": -1,
+          "prompt_tokens": 14,
+          "generated_tokens": 8,
+          "timings_ms": {
+            "model_load": 56.36,
+            "time_to_first_token": 60.53,
+            "prompt_processing": 60.51,
+            "generation": 624.3,
+            "total": 685.03
+          },
+          "throughput": {
+            "prompt_tokens_per_second": 231.38,
+            "generation_tokens_per_second": 11.21
+          },
+          "peak_memory": {
+            "resident_bytes": 205795328,
+            "source": "windows_psapi"
+          },
+          "wall_ms": 760.5534000031184,
+          "failure": false
+        }
+      ],
+      "ollama": [
+        {
+          "failure": false,
+          "wall_ms": 302.99130000639707,
+          "response": "The primary color is often referred to as",
+          "done_reason": "length",
+          "prompt_tokens": 14,
+          "generated_tokens": 8,
+          "load_ms": 268.3843,
+          "prompt_processing_ms": 9.09,
+          "generation_ms": 21.397,
+          "total_ms": 301.2434
+        },
+        {
+          "failure": false,
+          "wall_ms": 320.879499980947,
+          "response": "The primary color is often referred to as",
+          "done_reason": "length",
+          "prompt_tokens": 14,
+          "generated_tokens": 8,
+          "load_ms": 270.133,
+          "prompt_processing_ms": 8.812,
+          "generation_ms": 23.052,
+          "total_ms": 304.2521
+        },
+        {
+          "failure": false,
+          "wall_ms": 304.2229999846313,
+          "response": "The primary color is often referred to as",
+          "done_reason": "length",
+          "prompt_tokens": 14,
+          "generated_tokens": 8,
+          "load_ms": 268.5922,
+          "prompt_processing_ms": 8.628,
+          "generation_ms": 22.906,
+          "total_ms": 302.4805
+        }
+      ],
+      "ollama_ps": [
+        {
+          "name": "local/smollm2:q8",
+          "model": "local/smollm2:q8",
+          "size": 379458682,
+          "digest": "ed06d812a4346578250e7ea9e9f1f448244da978ab209b6da66c8d0d8b1e82b9",
+          "details": {
+            "parent_model": "",
+            "format": "gguf",
+            "family": "llama",
+            "families": [
+              "llama"
+            ],
+            "parameter_size": "134.52M",
+            "quantization_level": "Q8_0"
+          },
+          "expires_at": "2026-10-17T09:47:54.2529796+02:00",
+          "size_vram": 0,
+          "context_length": 8192,
+          "runner": "llamacpp"
+        }
+      ],
+      "prompt_tokens_engine": 14,
+      "prompt_tokens_ollama": 14,
+      "tokenization_matches": true
+    },
+    {
+      "id": "repeat",
+      "description": "Three consecutive short requests",
+      "repeat": 1,
+      "max_new_tokens": 8,
+      "prompt": "Name one primary color.",
+      "prompt_tokens_reference": 14,
+      "engine": [
+        {
+          "model_file": "SmolLM2-135M-Instruct-Q8_0.gguf",
+          "model_name": "Smollm2 135M 8k Lc100K Mix1 Ep2",
+          "architecture": "llama",
+          "quantization": "F32+Q8_0",
+          "backend": "cpu",
+          "device": "host-cpu",
+          "threads": 16,
+          "prompt_format": "chatml",
+          "output": "The primary color is often referred to as",
+          "finish_reason": "length",
+          "stop_token": -1,
+          "prompt_tokens": 14,
+          "generated_tokens": 8,
+          "timings_ms": {
+            "model_load": 64.96,
+            "time_to_first_token": 95.19,
+            "prompt_processing": 95.17,
+            "generation": 639.65,
+            "total": 735.04
+          },
+          "throughput": {
+            "prompt_tokens_per_second": 147.11,
+            "generation_tokens_per_second": 10.94
+          },
+          "peak_memory": {
+            "resident_bytes": 205807616,
+            "source": "windows_psapi"
+          },
+          "wall_ms": 821.1863999895286,
+          "failure": false
+        },
+        {
+          "model_file": "SmolLM2-135M-Instruct-Q8_0.gguf",
+          "model_name": "Smollm2 135M 8k Lc100K Mix1 Ep2",
+          "architecture": "llama",
+          "quantization": "F32+Q8_0",
+          "backend": "cpu",
+          "device": "host-cpu",
+          "threads": 16,
+          "prompt_format": "chatml",
+          "output": "The primary color is often referred to as",
+          "finish_reason": "length",
+          "stop_token": -1,
+          "prompt_tokens": 14,
+          "generated_tokens": 8,
+          "timings_ms": {
+            "model_load": 71.0,
+            "time_to_first_token": 96.82,
+            "prompt_processing": 96.8,
+            "generation": 636.01,
+            "total": 733.03
+          },
+          "throughput": {
+            "prompt_tokens_per_second": 144.63,
+            "generation_tokens_per_second": 11.01
+          },
+          "peak_memory": {
+            "resident_bytes": 205791232,
+            "source": "windows_psapi"
+          },
+          "wall_ms": 823.4770999988541,
+          "failure": false
+        },
+        {
+          "model_file": "SmolLM2-135M-Instruct-Q8_0.gguf",
+          "model_name": "Smollm2 135M 8k Lc100K Mix1 Ep2",
+          "architecture": "llama",
+          "quantization": "F32+Q8_0",
+          "backend": "cpu",
+          "device": "host-cpu",
+          "threads": 16,
+          "prompt_format": "chatml",
+          "output": "The primary color is often referred to as",
+          "finish_reason": "length",
+          "stop_token": -1,
+          "prompt_tokens": 14,
+          "generated_tokens": 8,
+          "timings_ms": {
+            "model_load": 57.28,
+            "time_to_first_token": 61.55,
+            "prompt_processing": 61.52,
+            "generation": 630.78,
+            "total": 692.52
+          },
+          "throughput": {
+            "prompt_tokens_per_second": 227.56,
+            "generation_tokens_per_second": 11.1
+          },
+          "peak_memory": {
+            "resident_bytes": 205766656,
+            "source": "windows_psapi"
+          },
+          "wall_ms": 768.9706000091974,
+          "failure": false
+        }
+      ],
+      "ollama": [
+        {
+          "failure": false,
+          "wall_ms": 314.4547000119928,
+          "response": "The primary color is often referred to as",
+          "done_reason": "length",
+          "prompt_tokens": 14,
+          "generated_tokens": 8,
+          "load_ms": 268.9737,
+          "prompt_processing_ms": 8.969,
+          "generation_ms": 22.268,
+          "total_ms": 302.4139
+        },
+        {
+          "failure": false,
+          "wall_ms": 319.3944000231568,
+          "response": "The primary color is often referred to as",
+          "done_reason": "length",
+          "prompt_tokens": 14,
+          "generated_tokens": 8,
+          "load_ms": 268.1322,
+          "prompt_processing_ms": 8.336,
+          "generation_ms": 21.428,
+          "total_ms": 300.1814
+        },
+        {
+          "failure": false,
+          "wall_ms": 331.1866000003647,
+          "response": "The primary color is often referred to as",
+          "done_reason": "length",
+          "prompt_tokens": 14,
+          "generated_tokens": 8,
+          "load_ms": 270.9254,
+          "prompt_processing_ms": 9.185,
+          "generation_ms": 22.339,
+          "total_ms": 304.8563
+        }
+      ],
+      "ollama_ps": [
+        {
+          "name": "local/smollm2:q8",
+          "model": "local/smollm2:q8",
+          "size": 379458682,
+          "digest": "ed06d812a4346578250e7ea9e9f1f448244da978ab209b6da66c8d0d8b1e82b9",
+          "details": {
+            "parent_model": "",
+            "format": "gguf",
+            "family": "llama",
+            "families": [
+              "llama"
+            ],
+            "parameter_size": "134.52M",
+            "quantization_level": "Q8_0"
+          },
+          "expires_at": "2026-10-17T09:48:02.8482426+02:00",
+          "size_vram": 0,
+          "context_length": 8192,
+          "runner": "llamacpp"
+        }
+      ],
+      "prompt_tokens_engine": 14,
+      "prompt_tokens_ollama": 14,
+      "tokenization_matches": true
+    },
+    {
+      "id": "repeat",
+      "description": "Three consecutive short requests",
+      "repeat": 2,
+      "max_new_tokens": 8,
+      "prompt": "Name one primary color.",
+      "prompt_tokens_reference": 14,
+      "engine": [
+        {
+          "model_file": "SmolLM2-135M-Instruct-Q8_0.gguf",
+          "model_name": "Smollm2 135M 8k Lc100K Mix1 Ep2",
+          "architecture": "llama",
+          "quantization": "F32+Q8_0",
+          "backend": "cpu",
+          "device": "host-cpu",
+          "threads": 16,
+          "prompt_format": "chatml",
+          "output": "The primary color is often referred to as",
+          "finish_reason": "length",
+          "stop_token": -1,
+          "prompt_tokens": 14,
+          "generated_tokens": 8,
+          "timings_ms": {
+            "model_load": 67.86,
+            "time_to_first_token": 94.24,
+            "prompt_processing": 94.21,
+            "generation": 637.19,
+            "total": 731.62
+          },
+          "throughput": {
+            "prompt_tokens_per_second": 148.6,
+            "generation_tokens_per_second": 10.99
+          },
+          "peak_memory": {
+            "resident_bytes": 205877248,
+            "source": "windows_psapi"
+          },
+          "wall_ms": 820.1705000246875,
+          "failure": false
+        },
+        {
+          "model_file": "SmolLM2-135M-Instruct-Q8_0.gguf",
+          "model_name": "Smollm2 135M 8k Lc100K Mix1 Ep2",
+          "architecture": "llama",
+          "quantization": "F32+Q8_0",
+          "backend": "cpu",
+          "device": "host-cpu",
+          "threads": 16,
+          "prompt_format": "chatml",
+          "output": "The primary color is often referred to as",
+          "finish_reason": "length",
+          "stop_token": -1,
+          "prompt_tokens": 14,
+          "generated_tokens": 8,
+          "timings_ms": {
+            "model_load": 73.51,
+            "time_to_first_token": 93.91,
+            "prompt_processing": 93.89,
+            "generation": 639.64,
+            "total": 733.75
+          },
+          "throughput": {
+            "prompt_tokens_per_second": 149.11,
+            "generation_tokens_per_second": 10.94
+          },
+          "peak_memory": {
+            "resident_bytes": 205737984,
+            "source": "windows_psapi"
+          },
+          "wall_ms": 827.7683999913279,
+          "failure": false
+        },
+        {
+          "model_file": "SmolLM2-135M-Instruct-Q8_0.gguf",
+          "model_name": "Smollm2 135M 8k Lc100K Mix1 Ep2",
+          "architecture": "llama",
+          "quantization": "F32+Q8_0",
+          "backend": "cpu",
+          "device": "host-cpu",
+          "threads": 16,
+          "prompt_format": "chatml",
+          "output": "The primary color is often referred to as",
+          "finish_reason": "length",
+          "stop_token": -1,
+          "prompt_tokens": 14,
+          "generated_tokens": 8,
+          "timings_ms": {
+            "model_load": 56.87,
+            "time_to_first_token": 61.24,
+            "prompt_processing": 61.21,
+            "generation": 628.74,
+            "total": 690.17
+          },
+          "throughput": {
+            "prompt_tokens_per_second": 228.7,
+            "generation_tokens_per_second": 11.13
+          },
+          "peak_memory": {
+            "resident_bytes": 205746176,
+            "source": "windows_psapi"
+          },
+          "wall_ms": 767.354300012812,
+          "failure": false
+        }
+      ],
+      "ollama": [
+        {
+          "failure": false,
+          "wall_ms": 303.44839999452233,
+          "response": "The primary color is often referred to as",
+          "done_reason": "length",
+          "prompt_tokens": 14,
+          "generated_tokens": 8,
+          "load_ms": 268.3283,
+          "prompt_processing_ms": 8.984,
+          "generation_ms": 21.997,
+          "total_ms": 301.7633
+        },
+        {
+          "failure": false,
+          "wall_ms": 318.69990000268444,
+          "response": "The primary color is often referred to as",
+          "done_reason": "length",
+          "prompt_tokens": 14,
+          "generated_tokens": 8,
+          "load_ms": 270.6331,
+          "prompt_processing_ms": 8.305,
+          "generation_ms": 22.272,
+          "total_ms": 303.6602
+        },
+        {
+          "failure": false,
+          "wall_ms": 301.0053000180051,
+          "response": "The primary color is often referred to as",
+          "done_reason": "length",
+          "prompt_tokens": 14,
+          "generated_tokens": 8,
+          "load_ms": 266.6592,
+          "prompt_processing_ms": 9.136,
+          "generation_ms": 21.185,
+          "total_ms": 299.2138
+        }
+      ],
+      "ollama_ps": [
+        {
+          "name": "local/smollm2:q8",
+          "model": "local/smollm2:q8",
+          "size": 379458682,
+          "digest": "ed06d812a4346578250e7ea9e9f1f448244da978ab209b6da66c8d0d8b1e82b9",
+          "details": {
+            "parent_model": "",
+            "format": "gguf",
+            "family": "llama",
+            "families": [
+              "llama"
+            ],
+            "parameter_size": "134.52M",
+            "quantization_level": "Q8_0"
+          },
+          "expires_at": "2026-10-17T09:48:11.4219029+02:00",
+          "size_vram": 0,
+          "context_length": 8192,
+          "runner": "llamacpp"
+        }
+      ],
+      "prompt_tokens_engine": 14,
+      "prompt_tokens_ollama": 14,
+      "tokenization_matches": true
+    }
+  ],
+  "cold_load": {
+    "engine": {
+      "model_file": "SmolLM2-135M-Instruct-Q8_0.gguf",
+      "model_name": "Smollm2 135M 8k Lc100K Mix1 Ep2",
+      "architecture": "llama",
+      "quantization": "F32+Q8_0",
+      "backend": "cpu",
+      "device": "host-cpu",
+      "threads": 16,
+      "prompt_format": "chatml",
+      "output": "The capital of France is Paris. Paris is a city located in the northern part",
+      "finish_reason": "length",
+      "stop_token": -1,
+      "prompt_tokens": 16,
+      "generated_tokens": 16,
+      "timings_ms": {
+        "model_load": 65.45,
+        "time_to_first_token": 101.98,
+        "prompt_processing": 101.95,
+        "generation": 1630.61,
+        "total": 1732.99
+      },
+      "throughput": {
+        "prompt_tokens_per_second": 156.93,
+        "generation_tokens_per_second": 9.2
+      },
+      "peak_memory": {
+        "resident_bytes": 205742080,
+        "source": "windows_psapi"
+      },
+      "wall_ms": 1819.3600999948103,
+      "failure": false
+    },
+    "ollama": {
+      "failure": false,
+      "wall_ms": 340.00599998398684,
+      "response": "The capital of France is Paris. Paris is a city located in the northern part",
+      "done_reason": "length",
+      "prompt_tokens": 16,
+      "generated_tokens": 16,
+      "load_ms": 270.8072,
+      "prompt_processing_ms": 9.71,
+      "generation_ms": 45.495,
+      "total_ms": 328.2175
+    }
+  }
+}

@@ -1,0 +1,1 @@
+FROM ./models/SmolLM2-135M-Instruct-Q8_0.gguf

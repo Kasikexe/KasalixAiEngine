@@ -1,0 +1,554 @@
+{
+  "environment": {
+    "date_utc": "2026-10-17T07:35:10.867890+00:00",
+    "platform": "Windows-10-10.0.26200-SP0",
+    "machine": "AMD64",
+    "processor": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+    "cpu_count": 16,
+    "ram_gb": 31.1,
+    "gpu": "AMD Radeon(TM) Graphics; AMD Radeon RX 7800 XT",
+    "engine": "C:\\Users\\filik\\Documents\\GitHub\\KasalixAiEngine\\build\\dev\\kasalix-engine.exe",
+    "engine_version": "kasalix-engine 1.0.0",
+    "engine_build_commit": "41f9d01bc632fc84d5ccba1504531a96cc05c38f",
+    "engine_working_tree_dirty": true,
+    "ollama_version": "ollama version is 0.40.5",
+    "model_file": "SmolLM2-135M-Instruct-Q8_0.gguf",
+    "model_sha256": "5a1395716f7913741cc51d98581b9b1228d80987a9f7d3664106742eb06bba83",
+    "model_bytes": 144811360,
+    "ollama_model": "local/smollm2:q8",
+    "engine_model_info": {
+      "model_file": "SmolLM2-135M-Instruct-Q8_0.gguf",
+      "model_name": "Smollm2 135M 8k Lc100K Mix1 Ep2",
+      "format": "GGUF v3",
+      "architecture": "llama",
+      "quantization": "F32+Q8_0",
+      "tokenizer": "gpt2",
+      "tokenizer_pre": "smollm",
+      "tokenizer_unrepresentable_bytes": 21,
+      "vocabulary_size": 49152,
+      "context_length": 8192,
+      "context_limit": 8192,
+      "layer_count": 30,
+      "hidden_size": 576,
+      "head_count": 9,
+      "head_count_kv": 3,
+      "feed_forward_size": 1536,
+      "weight_bytes": 143025408,
+      "prompt_format": "chatml",
+      "backend": "cpu",
+      "device": "host-cpu",
+      "threads": 16,
+      "load_ms": 62.478,
+      "tied_output": true,
+      "capabilities": {
+        "text_input": true,
+        "text_output": true,
+        "chat": true,
+        "image_input": false,
+        "audio_input": false,
+        "audio_output": false,
+        "tool_calling": false,
+        "gpu": false
+      }
+    },
+    "runs_requested": 3,
+    "warmups": 1,
+    "comparison_note": "Both runtimes loaded the same GGUF file. Ollama was forced to CPU with num_gpu=0; the engine has no GPU backend in 1.0.0. The engine is a one-process-per-request CLI, so every measured engine request includes a cold model load. Both runtimes used the model's ChatML chat format with no system message. Ollama was unloaded before every measured request so its prompt-prefix cache could not be reused; the engine is a one-process-per-request CLI that never caches a prompt."
+  },
+  "cases": {
+    "long-short": {
+      "max_new_tokens": 24,
+      "prompt_tokens_engine": 233,
+      "prompt_tokens_ollama": 233,
+      "tokenization_matches": true,
+      "engine": {
+        "runs": 3,
+        "failures": 0,
+        "ttft_ms": {
+          "count": 3,
+          "median": 917.93,
+          "min": 899.06,
+          "max": 919.17
+        },
+        "prompt_tokens_per_second": {
+          "count": 3,
+          "median": 253.84028761302977,
+          "min": 253.49507697329054,
+          "max": 259.16533190959245
+        },
+        "generation_tokens_per_second": {
+          "count": 3,
+          "median": 1.03,
+          "min": 1.03,
+          "max": 1.03
+        },
+        "total_ms": {
+          "count": 3,
+          "median": 19343.04,
+          "min": 19336.84,
+          "max": 19349.01
+        },
+        "model_load_ms": {
+          "count": 3,
+          "median": 65.15,
+          "min": 63.17,
+          "max": 70.46
+        },
+        "peak_memory_mb": {
+          "count": 3,
+          "median": 196.2,
+          "min": 196.2,
+          "max": 196.2
+        },
+        "prompt_tokens": [
+          233,
+          233,
+          233
+        ],
+        "generated_tokens": [
+          20,
+          20,
+          20
+        ]
+      },
+      "ollama": {
+        "runs": 3,
+        "failures": 0,
+        "ttft_ms": {
+          "count": 3,
+          "median": 378.344,
+          "min": 371.129,
+          "max": 380.547
+        },
+        "prompt_tokens_per_second": {
+          "count": 3,
+          "median": 2140.599735410848,
+          "min": 2134.12958654674,
+          "max": 2332.4490715251013
+        },
+        "generation_tokens_per_second": {
+          "count": 3,
+          "median": 304.521,
+          "min": 278.11,
+          "max": 311.279
+        },
+        "total_ms": {
+          "count": 3,
+          "median": 447.144,
+          "min": 438.686,
+          "max": 456.021
+        },
+        "model_load_ms": {
+          "count": 3,
+          "median": 271.234,
+          "min": 269.166,
+          "max": 271.699
+        },
+        "peak_memory_mb": {
+          "count": 3,
+          "median": 361.9,
+          "min": 361.9,
+          "max": 361.9
+        },
+        "prompt_tokens": [
+          233,
+          233,
+          233
+        ],
+        "generated_tokens": [
+          21,
+          21,
+          21
+        ]
+      }
+    },
+    "repeat": {
+      "max_new_tokens": 8,
+      "prompt_tokens_engine": 14,
+      "prompt_tokens_ollama": 14,
+      "tokenization_matches": true,
+      "engine": {
+        "runs": 9,
+        "failures": 0,
+        "ttft_ms": {
+          "count": 9,
+          "median": 94.24,
+          "min": 60.53,
+          "max": 98.56
+        },
+        "prompt_tokens_per_second": {
+          "count": 9,
+          "median": 148.60418214626898,
+          "min": 142.0887039480361,
+          "max": 231.3667162452487
+        },
+        "generation_tokens_per_second": {
+          "count": 9,
+          "median": 10.99,
+          "min": 10.89,
+          "max": 11.21
+        },
+        "total_ms": {
+          "count": 9,
+          "median": 733.03,
+          "min": 685.03,
+          "max": 738.56
+        },
+        "model_load_ms": {
+          "count": 9,
+          "median": 64.96,
+          "min": 56.36,
+          "max": 76.93
+        },
+        "peak_memory_mb": {
+          "count": 9,
+          "median": 196.2,
+          "min": 196.2,
+          "max": 196.3
+        },
+        "prompt_tokens": [
+          14,
+          14,
+          14,
+          14,
+          14,
+          14,
+          14,
+          14,
+          14
+        ],
+        "generated_tokens": [
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8
+        ]
+      },
+      "ollama": {
+        "runs": 9,
+        "failures": 0,
+        "ttft_ms": {
+          "count": 9,
+          "median": 277.474,
+          "min": 275.795,
+          "max": 280.11
+        },
+        "prompt_tokens_per_second": {
+          "count": 9,
+          "median": 1560.9320994536738,
+          "min": 1524.2242787152966,
+          "max": 1685.7314870559903
+        },
+        "generation_tokens_per_second": {
+          "count": 9,
+          "median": 314.352,
+          "min": 303.661,
+          "max": 330.422
+        },
+        "total_ms": {
+          "count": 9,
+          "median": 302.414,
+          "min": 299.214,
+          "max": 304.856
+        },
+        "model_load_ms": {
+          "count": 9,
+          "median": 268.592,
+          "min": 266.659,
+          "max": 270.925
+        },
+        "peak_memory_mb": {
+          "count": 9,
+          "median": 361.9,
+          "min": 361.9,
+          "max": 361.9
+        },
+        "prompt_tokens": [
+          14,
+          14,
+          14,
+          14,
+          14,
+          14,
+          14,
+          14,
+          14
+        ],
+        "generated_tokens": [
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8,
+          8
+        ]
+      }
+    },
+    "short-long": {
+      "max_new_tokens": 64,
+      "prompt_tokens_engine": 17,
+      "prompt_tokens_ollama": 17,
+      "tokenization_matches": true,
+      "engine": {
+        "runs": 3,
+        "failures": 0,
+        "ttft_ms": {
+          "count": 3,
+          "median": 106.59,
+          "min": 91.87,
+          "max": 107.07
+        },
+        "prompt_tokens_per_second": {
+          "count": 3,
+          "median": 159.51956460542368,
+          "min": 158.8042970574498,
+          "max": 185.08437670114316
+        },
+        "generation_tokens_per_second": {
+          "count": 3,
+          "median": 4.93,
+          "min": 4.9,
+          "max": 4.93
+        },
+        "total_ms": {
+          "count": 3,
+          "median": 12888.4,
+          "min": 12870.89,
+          "max": 12974.41
+        },
+        "model_load_ms": {
+          "count": 3,
+          "median": 63.64,
+          "min": 59.01,
+          "max": 68.26
+        },
+        "peak_memory_mb": {
+          "count": 3,
+          "median": 196.2,
+          "min": 196.2,
+          "max": 196.3
+        },
+        "prompt_tokens": [
+          17,
+          17,
+          17
+        ],
+        "generated_tokens": [
+          64,
+          64,
+          64
+        ]
+      },
+      "ollama": {
+        "runs": 3,
+        "failures": 0,
+        "ttft_ms": {
+          "count": 3,
+          "median": 281.439,
+          "min": 277.379,
+          "max": 281.577
+        },
+        "prompt_tokens_per_second": {
+          "count": 3,
+          "median": 1694.0707523667163,
+          "min": 1644.895984518626,
+          "max": 1755.4729450640232
+        },
+        "generation_tokens_per_second": {
+          "count": 3,
+          "median": 328.305,
+          "min": 327.047,
+          "max": 332.956
+        },
+        "total_ms": {
+          "count": 3,
+          "median": 473.332,
+          "min": 471.832,
+          "max": 476.185
+        },
+        "model_load_ms": {
+          "count": 3,
+          "median": 271.242,
+          "min": 267.695,
+          "max": 271.404
+        },
+        "peak_memory_mb": {
+          "count": 3,
+          "median": 361.9,
+          "min": 361.9,
+          "max": 361.9
+        },
+        "prompt_tokens": [
+          17,
+          17,
+          17
+        ],
+        "generated_tokens": [
+          64,
+          64,
+          64
+        ]
+      }
+    },
+    "short-short": {
+      "max_new_tokens": 16,
+      "prompt_tokens_engine": 16,
+      "prompt_tokens_ollama": 16,
+      "tokenization_matches": true,
+      "engine": {
+        "runs": 3,
+        "failures": 0,
+        "ttft_ms": {
+          "count": 3,
+          "median": 102.6,
+          "min": 66.62,
+          "max": 104.0
+        },
+        "prompt_tokens_per_second": {
+          "count": 3,
+          "median": 155.97582374731917,
+          "min": 153.89054534962008,
+          "max": 240.2763177654302
+        },
+        "generation_tokens_per_second": {
+          "count": 3,
+          "median": 9.19,
+          "min": 9.14,
+          "max": 9.2
+        },
+        "total_ms": {
+          "count": 3,
+          "median": 1733.33,
+          "min": 1707.87,
+          "max": 1737.48
+        },
+        "model_load_ms": {
+          "count": 3,
+          "median": 63.03,
+          "min": 57.5,
+          "max": 68.36
+        },
+        "peak_memory_mb": {
+          "count": 3,
+          "median": 196.2,
+          "min": 196.2,
+          "max": 196.3
+        },
+        "prompt_tokens": [
+          16,
+          16,
+          16
+        ],
+        "generated_tokens": [
+          16,
+          16,
+          16
+        ]
+      },
+      "ollama": {
+        "runs": 3,
+        "failures": 0,
+        "ttft_ms": {
+          "count": 3,
+          "median": 278.207,
+          "min": 277.688,
+          "max": 280.24
+        },
+        "prompt_tokens_per_second": {
+          "count": 3,
+          "median": 1670.4948841094174,
+          "min": 1613.5538523598223,
+          "max": 1683.324566017885
+        },
+        "generation_tokens_per_second": {
+          "count": 3,
+          "median": 320.787,
+          "min": 320.438,
+          "max": 329.989
+        },
+        "total_ms": {
+          "count": 3,
+          "median": 327.428,
+          "min": 326.595,
+          "max": 328.223
+        },
+        "model_load_ms": {
+          "count": 3,
+          "median": 268.291,
+          "min": 268.11,
+          "max": 270.735
+        },
+        "peak_memory_mb": {
+          "count": 3,
+          "median": 361.9,
+          "min": 361.9,
+          "max": 361.9
+        },
+        "prompt_tokens": [
+          16,
+          16,
+          16
+        ],
+        "generated_tokens": [
+          16,
+          16,
+          16
+        ]
+      }
+    }
+  },
+  "cold_load": {
+    "engine": {
+      "model_file": "SmolLM2-135M-Instruct-Q8_0.gguf",
+      "model_name": "Smollm2 135M 8k Lc100K Mix1 Ep2",
+      "architecture": "llama",
+      "quantization": "F32+Q8_0",
+      "backend": "cpu",
+      "device": "host-cpu",
+      "threads": 16,
+      "prompt_format": "chatml",
+      "output": "The capital of France is Paris. Paris is a city located in the northern part",
+      "finish_reason": "length",
+      "stop_token": -1,
+      "prompt_tokens": 16,
+      "generated_tokens": 16,
+      "timings_ms": {
+        "model_load": 65.45,
+        "time_to_first_token": 101.98,
+        "prompt_processing": 101.95,
+        "generation": 1630.61,
+        "total": 1732.99
+      },
+      "throughput": {
+        "prompt_tokens_per_second": 156.93,
+        "generation_tokens_per_second": 9.2
+      },
+      "peak_memory": {
+        "resident_bytes": 205742080,
+        "source": "windows_psapi"
+      },
+      "wall_ms": 1819.3600999948103,
+      "failure": false
+    },
+    "ollama": {
+      "failure": false,
+      "wall_ms": 340.00599998398684,
+      "response": "The capital of France is Paris. Paris is a city located in the northern part",
+      "done_reason": "length",
+      "prompt_tokens": 16,
+      "generated_tokens": 16,
+      "load_ms": 270.8072,
+      "prompt_processing_ms": 9.71,
+      "generation_ms": 45.495,
+      "total_ms": 328.2175
+    }
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "engine_version": "1.0.0",
+  "generated_from": "validated GGUF metadata plus implemented engine support (not guessed)",
+  "models": [
+    {
+      "model_id": "smollm2-135m-instruct-q8_0",
+      "name": "SmolLM2-135M-Instruct (Q8_0 GGUF)",
+      "architecture": "llama",
+      "format": "gguf-v3",
+      "quantization": ["f32", "q8_0"],
+      "tokenizer": "gpt2-byte-level-bpe",
+      "tokenizer_pre": "smollm",
+      "prompt_format": "chatml",
+      "context_length": 8192,
+      "vocabulary_size": 49152,
+      "layer_count": 30,
+      "hidden_size": 576,
+      "head_count": 9,
+      "head_count_kv": 3,
+      "head_dimension": 64,
+      "feed_forward_size": 1536,
+      "rope_theta": 100000.0,
+      "rms_norm_epsilon": 1e-05,
+      "tied_output_embedding": true,
+      "weight_bytes": 143025408,
+      "source": "https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF/resolve/main/SmolLM2-135M-Instruct-Q8_0.gguf",
+      "license": "Apache-2.0",
+      "sha256": "5a1395716f7913741cc51d98581b9b1228d80987a9f7d3664106742eb06bba83",
+      "bundled_with_repository": false,
+      "capabilities": {
+        "text_input": true,
+        "text_output": true,
+        "chat": true,
+        "cli_token_streaming": true,
+        "streaming_api": false,
+        "sampling": false,
+        "kv_cache": false,
+        "image_input": false,
+        "audio_input": false,
+        "audio_output": false,
+        "tool_calling": false,
+        "gpu": false
+      },
+      "limitations": [
+        "greedy decoding only; temperature/top-k/top-p/seed are rejected",
+        "a full forward pass runs per generated token because there is no KV cache",
+        "no streaming endpoint and no HTTP API in 1.0.0"
+      ]
+    }
+  ],
+  "unsupported_but_recognized": [
+    {
+      "what": "GGUF files whose general.architecture is not llama",
+      "error_code": "unsupported_architecture"
+    },
+    {
+      "what": "GGUF tensor types other than F32, F16 and Q8_0",
+      "error_code": "unsupported_quantization"
+    }
+  ]
+}
