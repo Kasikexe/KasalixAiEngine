@@ -10,6 +10,7 @@ Nothing below is linked into the engine binary unless stated.
 | C++ standard library (libstdc++) | GPL-3.0-with-GCC-exception | used as an ordinary system library |
 | CMake `Threads` / platform threads | system | pthreads / Windows threads |
 | Windows `psapi` | Microsoft Windows SDK terms | peak working-set query (`src/memory/process_memory.cpp`) |
+| [`cpp-httplib`](https://github.com/yhirose/cpp-httplib) 0.18.7 | MIT | HTTP server and chunked SSE transport, vendored as the single header `third_party/cpp-httplib/httplib.h` (unmodified, version pinned; full license text in that file's header). Serves `src/api/server.cpp`; it never performs inference and makes no outbound requests on its own. |
 
 No third-party source code is vendored or copied into this repository. In particular, no code from
 Ollama, llama.cpp, huggingface/tokenizers or any inference runtime is present in `src/`.

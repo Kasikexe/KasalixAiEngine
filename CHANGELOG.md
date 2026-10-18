@@ -3,6 +3,67 @@
 All notable changes to the Kasalix Inference Engine. Versions follow the roadmap in
 `ROADMAP_RULES.md`; a version is not tagged until its acceptance criteria pass.
 
+## 2.0.0 — stable generation and API (2026-10-18)
+
+Scope: `ROADMAP_RULES.md` §8 and [`docs/2.0.0-plan.md`](docs/2.0.0-plan.md). The HTTP layer wraps
+the same library the CLI uses: all inference still runs in this engine's own code.
+
+### Added
+
+- HTTP service: `kasalix-engine serve` with `GET /health`, `GET /v1/status`, `GET /v1/models`,
+  `POST /v1/models/load`, `POST /v1/models/unload`, `POST /v1/generate`,
+  `POST /v1/generate/stream` (Server-Sent Events), `POST /v1/generate/:request_id/cancel`,
+  `GET /v1/metrics` and `GET /v1/capabilities` — the contract is documented in
+  [`docs/api.md`](docs/api.md) and generated partly from the code that enforces it.
+- Structured errors on every endpoint: `error[<code>]` JSON with an HTTP status picked per
+  category, and two new codes: `busy` (another generation holds the slot; HTTP 429 with
+  `Retry-After`) and `model_not_loaded` (HTTP 409).
+- Streaming: SSE with `meta` → `token`* → exactly one terminal `done`/`error` event, each a
+  single-line JSON object. Multi-byte prompts reassemble byte-identically to the non-streaming
+  response (tested both ways).
+- Cancellation: `POST /v1/generate/{id}/cancel`, a client that stops reading a stream, and
+  Ctrl+C. Work stops after the forward pass in flight; the request reports
+  `finish_reason: "cancelled"` and cancellation is counted as such, never as an error.
+- Sampling: `temperature` (0 … 10), `top_k`, `top_p`, `seed` in `src/sampling/` on a seeded PCG32,
+  accepted by both `run` and the API with the ranges in `docs/configuration.md`. `temperature: 0`
+  keeps the identical greedy path from 1.0.0, so existing output is unchanged; a `seed` without
+  heat warns instead of being silently inert.
+- Model registry: `--model-dir` scanned for `*.gguf` files, support status probed with the real
+  loader (an unsupported file is listed with its error code instead of being hidden), and
+  `/v1/models/load` accepts a registry id or an explicit path.
+- Vendored `cpp-httplib` 0.18.7 (MIT, pinned, `third_party/cpp-httplib/`) for the HTTP transport,
+  plus an own strict JSON request reader (`src/common/json_reader.*`) — notices updated in
+  `NOTICE.md`; inference remains entirely in this repository's code.
+- Security defaults: bind is `127.0.0.1` only; any other `--host` requires `--allow-remote` and
+  logs a warning. Request bodies, prompt size and JSON nesting are bounded before parsing.
+- CLI: `serve` with `--host`, `--port` (0 = OS-assigned), `--allow-remote`, `--max-body-bytes`,
+  `--keepalive`, `--model-dir`; `run` gains `--temperature`, `--top-k`, `--top-p`, `--seed`.
+- Tests: 84 unit/numerical/integration cases (8 of them the API session: single-slot semantics,
+  load/unload refusal while generating, preflight validation, cancellation, counters) plus CTest
+  entries `api_integration` (protocol against a staged server process) and `api_real_model`
+  (when `KASALIX_MODEL_PATH` is set: real chat completion, SSE replay, and
+  `examples/api_client.py` as an external consumer).
+- Example client: [`examples/api_client.py`](examples/api_client.py), standard library only.
+- Documentation: `docs/api.md`, `docs/2.0.0-plan.md`, and updated configuration, architecture,
+  security, troubleshooting, roadmap, current-state, README and this changelog.
+
+### Changed
+
+- `ErrorCode` gained `busy` and `model_not_loaded`; the names are part of the CLI and API
+  contract.
+- Graceful shutdown: SIGINT/SIGTERM stops accepting connections, lets the in-flight request
+  finish, releases the model and exits 0 (Ctrl+C in the console is a clean shutdown).
+
+### Known limitations (documented, not hidden)
+
+- One loaded model and one request at a time: a concurrent generation is refused with
+  `429 busy` rather than queued — batching and fair scheduling are Version 7.0.0.
+- No authentication or TLS: the API refuses non-loopback binds without `--allow-remote`. Putting it
+  on a network needs a reverse proxy with authentication (10.0.0).
+- Still no KV cache (5.0.0), still CPU-only (6.0.0), still one architecture and three tensor
+  types (8.0.0 / 4.0.0).
+- Cancellation takes effect at the next token boundary; a forward pass already running completes.
+
 ## 1.0.0 — minimal working text inference (2026-10-17, tagged `v1.0.0`)
 
 ### Added
@@ -72,5 +133,5 @@ All notable changes to the Kasalix Inference Engine. Versions follow the roadmap
 
 ## Planned
 
-- `2.0.0` — stable generation and API … `10.0.0` — production-grade Kasalix engine. See
-  `docs/roadmap.md`; those items are **planned, not implemented**.
+- `3.0.0` — runtime configuration and observability … `10.0.0` — production-grade Kasalix engine.
+  See `docs/roadmap.md`; those items are **planned, not implemented**.

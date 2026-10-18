@@ -36,6 +36,12 @@ int exit_code_for(kasalix::ErrorCode code) {
       return 4;
     case ErrorCode::cancelled:
       return 130;
+    // API-side conditions; they only reach the CLI exit path via 'serve'.
+    case ErrorCode::busy:
+    case ErrorCode::not_found:
+      return 2;
+    case ErrorCode::model_not_loaded:
+      return 3;
     case ErrorCode::internal_error:
       return 5;
   }

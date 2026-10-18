@@ -23,6 +23,10 @@ enum class ErrorCode {
   context_length_exceeded,
   io_error,
   internal_error,
+  // Added in 2.0.0 for the HTTP API (documented in CHANGELOG.md):
+  busy,              // another generation request is already running
+  model_not_loaded,  // generate was called with no model loaded
+  not_found,         // unknown route, request id or model id
 };
 
 std::string_view error_code_name(ErrorCode code) noexcept;

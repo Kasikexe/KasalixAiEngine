@@ -1,33 +1,36 @@
 # Kasalix Inference Engine
 
-An independently implemented local LLM inference engine written in C++20. Version **1.0.0** loads one
-explicitly supported GGUF model, tokenizes prompts itself, runs its own CPU forward pass, and
-generates text with greedy decoding.
+An independently implemented local LLM inference engine written in C++20. Version **2.0.0** loads
+one explicitly supported GGUF model, tokenizes prompts itself, runs its own CPU forward pass, and
+generates text with exact greedy decoding by default — or seeded `temperature`/`top_k`/`top_p`
+sampling on request — from the CLI **or** from a local HTTP API with streaming and cancellation.
 
 The engine does **not** call Ollama, `llama.cpp`/`llama-server`, or any remote model API. Ollama is
 used only as an external comparison target in `tools/benchmark.py` and `tools/parity_check.py`.
 
 - Roadmap and engineering rules: [`ROADMAP_RULES.md`](ROADMAP_RULES.md)
-- What was inspected and decided in this milestone: [`docs/current-state.md`](docs/current-state.md),
-  [`docs/1.0.0-plan.md`](docs/1.0.0-plan.md)
+- What was inspected and decided in each milestone: [`docs/current-state.md`](docs/current-state.md),
+  [`docs/1.0.0-plan.md`](docs/1.0.0-plan.md), [`docs/2.0.0-plan.md`](docs/2.0.0-plan.md)
 - Supported model and capabilities: [`docs/supported-models.md`](docs/supported-models.md)
-- Interface contract (CLI + JSON schema, planned HTTP routes): [`docs/api.md`](docs/api.md)
+- Interface contract (CLI + HTTP API: routes, JSON, SSE, errors, limits): [`docs/api.md`](docs/api.md)
+- Example API client (stdlib only): [`examples/api_client.py`](examples/api_client.py)
 - Model file provenance and the Ollama comparison Modelfile: [`models/README.md`](models/README.md)
 - What changed in this release: [`CHANGELOG.md`](CHANGELOG.md), third-party notices: [`NOTICE.md`](NOTICE.md)
 
 ## Status at a glance
 
-| Area | 1.0.0 status |
+| Area | 2.0.0 status |
 |---|---|
 | Model format | GGUF v2/v3 reader for the `llama` architecture only |
 | Tensor types | F32, F16, Q8_0 (anything else is rejected) |
 | Model | SmolLM2-135M-Instruct Q8_0 (Apache-2.0), see `docs/supported-models.md` |
 | Tokenizer | byte-level BPE (`tokenizer.ggml.model = gpt2`) read from the GGUF metadata |
 | Backend | CPU only, FP32 activations, persistent thread pool |
-| Decoding | greedy; sampling options are rejected, not ignored |
-| Service | CLI (`inspect`, `run`); no HTTP API yet (2.0.0) |
+| Decoding | exact greedy by default (bit-identical to 1.0.0); `temperature`/`top_k`/`top_p`/`seed` implemented, range-checked |
+| Service | CLI (`inspect`, `run`, `serve`) + local HTTP API: generate, SSE stream, cancel, models, metrics — `docs/api.md` |
+| Concurrency | one generation at a time (`429 busy` instead of an invisible queue); load/unload protected |
 | KV cache | none; every generated token re-runs the whole sequence (5.0.0) |
-| Tests | 60 unit/numerical/integration cases + 6 CTest entries |
+| Tests | 84 unit/numerical/integration cases + 8 CTest entries (2 real-model, with `KASALIX_MODEL_PATH`) |
 
 ## Build
 
@@ -42,9 +45,9 @@ cmake --build build/strict
 ctest --test-dir build/strict --output-on-failure
 ```
 
-`KASALIX_MODEL_PATH` is optional: when it is set, CTest also runs the real-model smoke test.
-`CMakePresets.json` provides `default`, `strict` (warnings as errors) and `debug`
-(`-DKASALIX_SANITIZE=ON`, where the toolchain supports sanitizers).
+`KASALIX_MODEL_PATH` is optional: when it is set, CTest also runs the real-model smoke test and the
+real-model HTTP API test. `CMakePresets.json` provides `default`, `strict` (warnings as errors) and
+`debug` (`-DKASALIX_SANITIZE=ON`, where the toolchain supports sanitizers).
 
 ## Get the supported model
 
@@ -80,6 +83,23 @@ sha256sum models/SmolLM2-135M-Instruct-Q8_0.gguf
 system message; pass `--system "..."` to add one explicitly. `inspect --json` reports
 `prompt_format` and `capabilities` derived from the tokenizer that was actually loaded.
 
+## Serve the HTTP API
+
+```bash
+# Loopback only (127.0.0.1:8086) by default; --allow-remote is required to bind anything else
+./build/strict/kasalix-engine serve \
+  --model models/SmolLM2-135M-Instruct-Q8_0.gguf --model-dir models
+
+# In another terminal: stream tokens from a stdlib-only client
+python examples/api_client.py generate "What is the capital of France?" --chat --stream
+python examples/api_client.py status
+```
+
+One generation is served at a time (a second request gets `429 busy`), cancellation is
+`POST /v1/generate/<id>/cancel`, and Ctrl+C shuts down gracefully with exit 0. The full contract —
+routes, JSON fields, SSE events, error codes, limits, security posture — is
+[`docs/api.md`](docs/api.md).
+
 ## Smoke test example
 
 ```bash
@@ -113,15 +133,20 @@ Raw data lands in `results/<timestamp>/` (benchmark) and `results/<timestamp>-pa
 Measured results for this working tree are recorded in
 [`docs/benchmarking.md`](docs/benchmarking.md).
 
-## Known limitations (1.0.0)
+## Known limitations (2.0.0)
 
 - One architecture (`llama`) and three tensor types (F32, F16, Q8_0). Other GGUF models fail with
   `unsupported_architecture` / `unsupported_quantization` instead of being guessed at.
 - No KV cache: generation cost grows with the whole sequence, so long prompts are slow. This is
   Version 5.0.0 work, and the benchmark numbers show it plainly.
-- Greedy decoding only; `temperature`, `top-k`, `top-p` and `seed` are rejected with
-  `invalid_request` rather than silently ignored.
-- No HTTP API, no streaming, no cancellation by signal beyond Ctrl+C, no GPU backend.
+- Greedy remains the default; sampling exists but only three knobs do (`temperature`, `top-k`,
+  `top-p`, plus `seed`) — min-p, grammar-constrained and repetition-penalty sampling are not
+  implemented.
+- The HTTP API has **no authentication and no TLS**: it listens on loopback unless `--allow-remote`
+  is passed, serves one request at a time (`429 busy`) and keeps one model loaded. Authentication
+  is 10.0.0; batching and multi-model serving are 7.0.0. Cancellation takes effect at the next
+  token boundary — a forward pass already running completes.
+- No GPU backend.
 - Exact token-for-token equality with llama.cpp is not guaranteed: the engine accumulates Q8_0
   blocks in float32 while llama.cpp uses int32 accumulation, so greedy decoding can diverge after a
   near-tie. See `docs/benchmarking.md` for measured parity.

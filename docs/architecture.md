@@ -1,28 +1,35 @@
-# Architecture (1.0.0)
+# Architecture (2.0.0)
 
-The engine is a C++20 static library (`kasalix_core`) plus a thin CLI (`kasalix-engine`). 1.0.0 is
-deliberately a CLI: the process boundary keeps this milestone testable on its own, and the HTTP
-service in 2.0.0 will wrap the same library.
+The engine is a C++20 static library (`kasalix_core`) with two frontends over it: a thin CLI
+(`kasalix-engine run|inspect|version`) and, since 2.0.0, a local HTTP service
+(`kasalix-engine serve`). Both call the same `engine::Engine`; there is exactly one inference code
+path and no network access is involved in inference itself.
 
 ```text
 main.cpp
-  └─ config/cli.cpp        argument parsing -> RunOptions -> JSON or text rendering
-       └─ engine/engine.cpp      orchestration: load, prompt, generate, report
-            ├─ model/gguf.cpp        GGUF v2/v3 metadata + tensor index (bounds-checked)
-            ├─ model/config.cpp      architecture validation -> ModelConfig
-            ├─ model/model.cpp       tensor binding, weights kept in their file dtype
-            ├─ tokenizer/tokenizer.cpp  byte-level BPE built from GGUF metadata
-            ├─ model/prompt.cpp      ChatML / raw prompt construction
-            ├─ model/forward.cpp     llama decoder forward pass
-            │    ├─ ops/ops.cpp          matvec (F32/F16/Q8_0), RMSNorm, RoPE, softmax, SwiGLU
-            │    ├─ tensor/tensor.cpp    shape/dtype/byte-size validation, row dequantization
-            │    └─ backend/cpu/thread_pool.cpp  persistent worker pool
-            └─ generation/generator.cpp  greedy loop, EOS/stop/length, cancellation, metrics
+  └─ config/cli.cpp        argument parsing -> RunOptions / ServeOptions -> JSON or text
+       ├─ engine/engine.cpp      orchestration: load, prompt, generate, report
+       │    ├─ model/gguf.cpp        GGUF v2/v3 metadata + tensor index (bounds-checked)
+       │    ├─ model/config.cpp      architecture validation -> ModelConfig
+       │    ├─ model/model.cpp       tensor binding, weights kept in their file dtype
+       │    ├─ tokenizer/tokenizer.cpp  byte-level BPE built from GGUF metadata
+       │    ├─ model/prompt.cpp      ChatML / raw prompt construction
+       │    ├─ model/forward.cpp     llama decoder forward pass
+       │    │    ├─ ops/ops.cpp          matvec (F32/F16/Q8_0), RMSNorm, RoPE, softmax, SwiGLU
+       │    │    ├─ tensor/tensor.cpp    shape/dtype/byte-size validation, row dequantization
+       │    │    └─ backend/cpu/thread_pool.cpp  persistent worker pool
+       │    └─ generation/generator.cpp  decode loop, EOS/stop/length, cancellation, metrics
+       │         └─ sampling/sampler.cpp     greedy / temperature / top-k / top-p (PCG32 z64)
+       └─ api/server.cpp   HTTP routes + SSE over vendored cpp-httplib (transport only)
+            └─ api/session.cpp  single-slot lifecycle: registry, load/unload, count, cancel
+                 uses engine/engine.cpp (same calls as the CLI)
 ```
 
-Supporting modules: `common/error.*` (stable error codes), `common/json.*` (output only),
+Supporting modules: `common/error.*` (stable error codes), `common/json.*` (output writer),
+`common/json_reader.*` (strict request-body reader: bounded depth/size, typed accessors),
 `logging/log.*`, `memory/process_memory.cpp` (peak working set), `metrics/metrics.cpp`
-(prefill/decode timings), `sampling/greedy.cpp` (argmax), `tokenizer/utf8.cpp` (decode safety).
+(prefill/decode timings), `sampling/sampler.cpp` (seeded selection; `sampling/greedy.cpp` is the
+argmax it delegates to), `tokenizer/utf8.cpp` (decode safety).
 
 ## Data flow of one request
 
@@ -39,8 +46,15 @@ Supporting modules: `common/error.*` (stable error codes), `common/json.*` (outp
 6. `ForwardPass::forward(tokens)` runs the whole sequence and returns the logits row of the last
    position. Activations are reused buffers owned by `ForwardPass`; `ensure_capacity` grows them in
    powers of two up to the model context and never reallocates per token.
-7. `Generator::generate` loops: run forward, argmax, stop checks (EOS/stop ids/length/context),
-   callback per token, optional cancellation, and timing/metrics accumulation.
+7. `Generator::generate` loops: run forward, `Sampler::select` (exact argmax when no sampling
+   setting is active), stop checks (EOS/stop ids/length/context), callback per token, optional
+   cancellation, and timing/metrics accumulation.
+
+For an HTTP request the same steps run inside `api/session.cpp`: the request body is parsed by the
+strict JSON reader, validated against the **loaded** model (so a prompt is rejected before any
+compute, not after), the generation takes the session's single slot, and each token callback is
+flushed as an SSE `token` event. The HTTP layer holds no engine internals — requests are plain
+values, results are plain structs.
 
 ## Invariants
 
@@ -71,9 +85,24 @@ parallelism is avoided, and no lock is held while doing arithmetic.
   (≈9 tok/s for a 16-token prompt, ≈1 tok/s for a 233-token prompt). A KV cache (Version 5.0.0)
   is the fix; 1.0.0 reports the numbers rather than hiding them.
 
-## Where 2.0.0+ plugs in
+## HTTP layer (2.0.0)
 
-`engine/engine.{h,cpp}` already exposes `inspect()`, `run()` and a per-token callback plus metrics,
-which is what an HTTP layer needs (`/v1/status`, `/v1/models`, `/v1/generate[/stream]`,
-`/v1/metrics`, cancellation). No engine internals are exposed to callers: requests are plain values
-and results are plain structs.
+`api/server.cpp` owns routing, status codes and the SSE response; `api/session.cpp` owns the
+process-wide state: which model is loaded, which request currently holds the generation slot, and
+the counters `/v1/metrics` reports. Design points that keep the invariants from being weakened:
+
+- **Single slot.** One generation at a time behind a mutex check; a second request is refused with
+  `429 busy` immediately (batching is 7.0.0), and `load`/`unload` are refused while a generation
+  runs, so a model can never be freed underneath a forward pass.
+- **Validation first.** Every field, range and the prompt-vs-context budget are checked before the
+  first byte of a stream is written; the stream's preflight failure is therefore a plain JSON `4xx`.
+- **Cancellation without preemption.** The session holds the request id → cancel-flag map; the
+  flag is checked between forward passes (the existing `CancelCheck` hook), and an SSE write
+  failure means the client is gone and cancels the same way.
+- **Truthful reporting.** The server reports `backend: "cpu"` and loads/unloads through the engine's
+  own loader, so `/v1/models` marks a file unsupported based on what the loader actually decided.
+
+Threading: cpp-httplib serves handlers on its worker pool while the engine keeps its own compute
+pool; the two never overlap on inference because only one request can hold the generation slot.
+Shutdown is an atomic flag: the CLI's serve loop stops the server, the in-flight request finishes or
+cancels, joins its threads and exits `0`.

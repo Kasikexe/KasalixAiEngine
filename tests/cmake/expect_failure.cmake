@@ -10,7 +10,9 @@
 if(MODE STREQUAL "bad_model")
   set(ARGS inspect --model "${MODEL}")
 elseif(MODE STREQUAL "bad_option")
-  set(ARGS run --model "${MODEL}" --prompt "hi" --temperature 0.7)
+  # Since 2.0.0 --temperature is a real setting; an *out-of-range* value must still be
+  # rejected rather than clamped silently.
+  set(ARGS run --model "${MODEL}" --prompt "hi" --temperature 20)
 else()
   message(FATAL_ERROR "unknown MODE '${MODE}'")
 endif()

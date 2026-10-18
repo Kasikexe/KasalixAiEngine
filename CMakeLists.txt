@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.20)
 
-project(kasalix_inference_engine VERSION 1.0.0 LANGUAGES CXX)
+project(kasalix_inference_engine VERSION 2.0.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -24,6 +24,9 @@ find_package(Threads REQUIRED)
 set(KASALIX_CORE_SOURCES
   src/common/error.cpp
   src/common/json.cpp
+  src/common/json_reader.cpp
+  src/api/session.cpp
+  src/api/server.cpp
   src/logging/log.cpp
   src/memory/process_memory.cpp
   src/tensor/dtype.cpp
@@ -38,6 +41,7 @@ set(KASALIX_CORE_SOURCES
   src/tokenizer/utf8.cpp
   src/tokenizer/tokenizer.cpp
   src/sampling/greedy.cpp
+  src/sampling/sampler.cpp
   src/generation/generator.cpp
   src/metrics/metrics.cpp
   src/config/cli.cpp
@@ -45,10 +49,16 @@ set(KASALIX_CORE_SOURCES
 )
 
 add_library(kasalix_core STATIC ${KASALIX_CORE_SOURCES})
-target_include_directories(kasalix_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
+target_include_directories(kasalix_core PUBLIC
+  "${CMAKE_CURRENT_SOURCE_DIR}/src"
+  # Vendored single-header HTTP server (MIT, see NOTICE.md and the license
+  # notice at the top of third_party/cpp-httplib/httplib.h).
+  "${CMAKE_CURRENT_SOURCE_DIR}/third_party/cpp-httplib")
 target_link_libraries(kasalix_core PUBLIC Threads::Threads)
 if(WIN32)
-  target_link_libraries(kasalix_core PUBLIC psapi)
+  # psapi: peak working-set query. ws2_32: winsock, required by the vendored HTTP
+  # server (cpp-httplib) since 2.0.0.
+  target_link_libraries(kasalix_core PUBLIC psapi ws2_32)
 endif()
 
 if(MSVC)
@@ -148,6 +158,30 @@ if(KASALIX_BUILD_TESTS)
             -DEXPECTED=invalid_request
             -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/cmake/expect_failure.cmake)
   set_tests_properties(cli_bad_prompt_flags PROPERTIES TIMEOUT 60)
+
+  # End-to-end HTTP API test: a Python script drives the documented endpoints over
+  # loopback against a real server process (docs/api.md is the contract).
+  find_package(Python3 COMPONENTS Interpreter QUIET)
+  if(Python3_Interpreter_FOUND)
+    add_test(NAME api_integration
+      COMMAND ${Python3_EXECUTABLE}
+              ${CMAKE_CURRENT_SOURCE_DIR}/tests/api/api_integration.py
+              $<TARGET_FILE:kasalix-engine> ${KASALIX_TINY_MODEL})
+    set_tests_properties(api_integration PROPERTIES TIMEOUT 300)
+  else()
+    message(STATUS "Python3 not found: the HTTP API integration test is disabled")
+  endif()
+
+  if(KASALIX_MODEL_PATH AND Python3_Interpreter_FOUND)
+    # Acceptance: the HTTP API carries real inference, not just fixture math — a chat
+    # completion against actual weights, replayed through the SSE stream byte-identically,
+    # driven both directly and through examples/api_client.py.
+    add_test(NAME api_real_model
+      COMMAND ${Python3_EXECUTABLE}
+              ${CMAKE_CURRENT_SOURCE_DIR}/tests/api/api_real_model.py
+              $<TARGET_FILE:kasalix-engine> ${KASALIX_MODEL_PATH})
+    set_tests_properties(api_real_model PROPERTIES TIMEOUT 600)
+  endif()
 
   if(KASALIX_MODEL_PATH)
     add_test(NAME real_model_smoke

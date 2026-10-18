@@ -83,3 +83,29 @@ Repository state: committed on `main` as the 1.0.0 milestone release and tagged 
 benchmark runs recorded `engine_working_tree_dirty: true` because they were executed before that
 commit; the sources are unchanged since — only documentation and this note were updated afterwards
 in the same commit. The benchmark also records the engine binary's SHA-256 for exact provenance.
+
+## Status after implementation (2026-10-18, end of the 2.0.0 milestone)
+
+Built in this milestone: `src/api/` (HTTP server + session lifecycle over vendored
+`third_party/cpp-httplib/httplib.h`), `src/common/json_reader.*` (strict request-body JSON reader),
+`src/sampling/sampler.*` (temperature/top-k/top-p on a seeded PCG32, greedy path unchanged), new
+CLI `serve` command and `--temperature/--top-k/--top-p/--seed` flags, `tests/api/`
+(`session_test.cpp`, `api_integration.py`, `api_real_model.py`), `examples/api_client.py`,
+`docs/api.md` and `docs/2.0.0-plan.md`, plus updated configuration, architecture, security,
+troubleshooting, roadmap, README, NOTICE and CHANGELOG. New error codes: `busy`, `model_not_loaded`.
+
+Verification state for 2.0.0:
+
+| Check | Result |
+|---|---|
+| Release build, warnings as errors (`build/strict`) | clean, zero warnings |
+| `ctest --test-dir build/strict` | 8/8 passed (`unit` 84 cases + 4 CLI + `api_integration` + `api_real_model` + `real_model_smoke`) |
+| `kasalix-tests.exe` cases | 84/84 passed, incl. 8 API-session cases |
+| Real-model API path | `api_real_model`: chat completion on real weights → "The capital of France is Paris. …", SSE replay byte-identical, `examples/api_client.py` drives eager + stream (exit 0) |
+| `clang-format --dry-run --Werror` (23.1.3) | clean over all 65 files in `src/` and `tests/`, including the new `api/`, `sampling/`, `json_reader` and `tests/api` sources; a formatting pass was applied before the final build |
+| GCC `-fanalyzer` over project sources (`build/analyzer`) | full 42-object Debug rebuild after formatting: **0 warnings** |
+| ASan/UBSan | **still unavailable** on this MinGW toolchain; unchanged from 1.0.0 |
+
+Two environment limits are recorded rather than hidden: MinGW has no ASan/UBSan runtime, and
+Python on Windows cannot deliver SIGTERM, so the graceful-shutdown exit-0 assertion runs on POSIX
+while the Windows test asserts the process stops (`docs/troubleshooting.md`).

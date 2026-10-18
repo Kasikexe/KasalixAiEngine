@@ -1,9 +1,43 @@
-# Security (1.0.0)
+# Security (2.0.0)
 
-1.0.0 is an offline CLI: it binds no socket, opens no network connection, and never executes code
-from a model file. `grep` for `socket`, `connect`, `curl` or `system(` in `src/` finds nothing.
-The only external process in the repository is the Python benchmark/parity tooling, which talks to a
-local Ollama daemon explicitly for comparison.
+`run` and `inspect` are offline: they open no network connection and never execute code from a
+model file. `serve` binds **one loopback socket** and nothing else — inference itself never touches
+the network. The only outbound network code in `src/` is the HTTP server in `api/server.cpp`, and
+the only external process in the repository is the Python benchmark/parity tooling, which talks to
+a local Ollama daemon explicitly for comparison.
+
+## The HTTP API has no authentication
+
+This is the single most important fact about 2.0.0, and it drives the whole service posture:
+
+- The bind default is `127.0.0.1`. Any other `--host` is refused unless `--allow-remote` is passed,
+  and the act of allowing it logs a warning that the API is unauthenticated.
+- There is no login, token, cookie, CORS policy or TLS in 2.0.0: anything that can reach the port
+  can generate and load models. Exposing it beyond loopback means fronting it with your own reverse
+  proxy, authentication and TLS — otherwise don't pass `--allow-remote`.
+- API authentication belongs to 10.0.0; until then the honest configuration is loopback only.
+
+Request handling follows the same untrusted-input rule as model files:
+
+| Input | Validation |
+|---|---|
+| request body size | `--max-body-bytes` (default 64 KiB); larger bodies are refused with `413` before parsing, and the transport hard-caps near 4× that so a huge payload is never buffered |
+| prompt size | at most 8 MiB, the same limit as `--prompt-file` |
+| JSON structure | strict reader: bounded nesting depth, bounded document size, malformed input rejected with a position — never partially applied |
+| field types / ranges | unknown fields are rejected; integers, booleans and strings are checked, and sampling values are range-checked exactly as on the CLI |
+| prompt vs context | `prompt_tokens + max_new_tokens` is checked against the loaded model **before** any forward pass (`context_length_exceeded`) |
+| request id | `[A-Za-z0-9._-]{1,64}` only — it also becomes part of the cancel route, so no path traversal or injection is possible |
+| routing | exact routes and methods; a wrong method returns `405` with `Allow`, an unknown route `404` |
+| concurrency | a single generation slot: a second request gets `429 busy` instead of stacking work on the process |
+
+### Model paths over the API
+
+`/v1/models/load` accepts either a **registry id** — an entry from the operator-configured
+`--model-dir`, never a client-invented string — or an explicit path that the operator (or a local
+client) supplies. The server never composes a path from client-controlled segments inside a
+restricted root, never writes to the model directory, and opens files read-only. Registry support
+status is decided by the same loader the CLI uses, so an unsupported file is reported with its
+code rather than attempted blind.
 
 ## Threat model
 
@@ -49,27 +83,32 @@ must be resolved against a configured model directory, never passed through as r
 
 ### Secrets and logs
 
-- The engine never reads environment variables for credentials, and there is no authentication
-  surface in 1.0.0.
-- Log lines carry model metadata, timings and counts; they do not dump prompt contents at normal
-  verbosity (prompt/token text appears only in the command's own output or under `--verbose`).
+- The engine never reads environment variables for credentials, holds no credentials, and has no
+  secret material to leak; the API is unauthenticated (above), so there is no token to protect or
+  leak in a log line.
+- Log lines carry model metadata, timings, request ids, cancellations and counts; they do not dump
+  prompt or completion contents (prompt/token text appears only in the command's own output or
+  under `--verbose` on the CLI).
 - Errors print a code and a message; file paths in messages are the ones the user supplied.
 - `results/` reports record the environment (OS, CPU, versions, model hash); no tokens, no
   environment variables, no user data.
 
 ### Dependencies
 
-Zero third-party runtime dependencies: C++20 standard library plus `Threads` and Windows `psapi`.
-No package manager is used at build time, so there is no supply-chain surface to audit for the
-engine itself. Development-time Python dependencies (`numpy`, `tokenizers`) are used only by
-`tools/` and are not linked into or invoked by the engine. See `NOTICE.md`.
+One vendored runtime dependency: `cpp-httplib` 0.18.7 (MIT) as a single pinned header under
+`third_party/cpp-httplib/` — no package manager, no build-time network access, and the version is
+recorded in `NOTICE.md` so it can be re-audited. The transport code does no inference and makes no
+outbound requests. Development-time Python dependencies (`numpy`, `tokenizers`) are used only by
+`tools/` and are not linked into or invoked by the engine.
 
-### What 1.0.0 does *not* claim
+### What this version does *not* claim
 
 - No sandbox for the process itself (it is a local tool running as the invoking user).
-- No network authentication, because there is no network interface.
+- No API authentication or TLS — the mitigation is the loopback-only bind, not a security layer
+  that doesn't exist (10.0.0).
+- No protection against a *local* client that shares your user account: anything on the machine can
+  call `127.0.0.1:8086` while the server runs.
 - No guarantee against malicious-but-well-formed model files beyond the checks above (e.g. a file
   that is valid GGUF but describes nonsense weights will simply produce nonsense text).
-
-2.0.0 (HTTP service) will add: loopback-only binding by default, request body size limits, timeouts,
-and an explicit reason for any configuration that binds beyond loopback.
+- `--allow-remote` does not make a remote deployment safe; it only lets you deliberately reach a
+  reverse proxy or a trusted network segment.

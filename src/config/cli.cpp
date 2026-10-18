@@ -1,16 +1,22 @@
 #include "config/cli.h"
 
 #include <charconv>
+#include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <fstream>
 #include <iostream>
+#include <limits>
 #include <optional>
 #include <sstream>
 #include <string>
 #include <system_error>
+#include <thread>
 #include <vector>
 
+#include "api/server.h"
+#include "api/session.h"
 #include "common/error.h"
 #include "common/json.h"
 #include "engine/engine.h"
@@ -38,6 +44,24 @@ std::int64_t parse_integer(const std::string& flag, const std::string& text, std
     throw Error(ErrorCode::invalid_request,
                 "option '" + flag + "' must be between " + std::to_string(minimum) + " and " +
                     std::to_string(maximum) + ", got " + std::to_string(value));
+  }
+  return value;
+}
+
+double parse_number(const std::string& flag, const std::string& text, double minimum,
+                    double maximum) {
+  std::size_t consumed = 0;
+  double value = 0.0;
+  try {
+    value = std::stod(text, &consumed);
+  } catch (const std::exception&) {
+    throw Error(ErrorCode::invalid_request,
+                "option '" + flag + "' requires a number, got '" + text + "'");
+  }
+  if (consumed != text.size() || !std::isfinite(value) || value < minimum || value > maximum) {
+    throw Error(ErrorCode::invalid_request, "option '" + flag + "' must be between " +
+                                                std::to_string(minimum) + " and " +
+                                                std::to_string(maximum) + ", got '" + text + "'");
   }
   return value;
 }
@@ -220,8 +244,12 @@ std::string usage() {
       << "Usage:\n"
       << "  kasalix-engine run     --model PATH (--prompt TEXT | --prompt-file PATH)\n"
       << "                         [--chat] [--system TEXT] [--max-new-tokens N]\n"
+      << "                         [--temperature T] [--top-k K] [--top-p P] [--seed N]\n"
       << "                         [--context N] [--threads N] [--json] [--quiet|--verbose]\n"
       << "  kasalix-engine inspect --model PATH [--json] [--quiet|--verbose]\n"
+      << "  kasalix-engine serve   [--model PATH] [--model-dir DIR] [--host HOST] [--port N]\n"
+      << "                         [--allow-remote] [--max-body-bytes N] [--keepalive N]\n"
+      << "                         [--context N] [--threads N] [--quiet|--verbose]\n"
       << "  kasalix-engine version\n"
       << "  kasalix-engine help\n"
       << "\n"
@@ -232,13 +260,24 @@ std::string usage() {
       << "  --chat                wrap the prompt in the model's chat template (ChatML)\n"
       << "  --system TEXT         system message (requires --chat)\n"
       << "  --max-new-tokens N    maximum tokens to generate (default 64)\n"
+      << "  --temperature T       sampling temperature, 0 <= T <= 10 (default 0: exact greedy)\n"
+      << "  --top-k K             keep only the K highest-logit tokens (0 = disabled)\n"
+      << "  --top-p P             nucleus sampling, 0 < P <= 1 (1 = disabled)\n"
+      << "  --seed N              RNG seed for reproducible sampling (with --temperature > 0)\n"
       << "  --context N           cap the usable context (default: model context)\n"
       << "  --threads N           CPU worker threads (default: hardware concurrency)\n"
-      << "  --json                print one JSON object instead of text\n"
+      << "  --json                print one JSON object instead of text (run/inspect)\n"
+      << "  --host HOST           API bind address (default 127.0.0.1, loopback only)\n"
+      << "  --port N              API port (default 8086; 0 lets the OS pick a free port)\n"
+      << "  --allow-remote        permit a non-loopback bind (the API has no auth yet)\n"
+      << "  --max-body-bytes N    largest accepted JSON request body (default 65536)\n"
+      << "  --keepalive N         TCP keepalive seconds for API connections (default 5)\n"
+      << "  --model-dir DIR       directory scanned for *.gguf models served by the API\n"
       << "  --quiet / --verbose   reduce / increase log detail\n"
       << "\n"
-      << "Decoding is greedy only in 1.0.0. Sampling options (temperature, top-k, top-p,\n"
-      << "seed) are rejected rather than ignored. There is no HTTP API in 1.0.0.\n"
+      << "Decoding stays exactly greedy (1.0.0 behaviour) unless a sampling option is\n"
+      << "requested; the seed actually used is reported back so a run can be replayed.\n"
+      << "'serve' runs the local HTTP API documented in docs/api.md.\n"
       << "Exit codes: 0 ok, 2 invalid request, 3 model/format failure, 4 context error,\n"
       << "5 internal error, 130 cancelled.\n";
   return out.str();
@@ -274,6 +313,44 @@ Options parse(int argc, char** argv) {
     } else if (argument == "inspect") {
       options.command = Options::Command::inspect;
       command_seen = true;
+    } else if (argument == "serve") {
+      options.command = Options::Command::serve;
+      command_seen = true;
+    } else if (argument == "--temperature") {
+      options.temperature =
+          static_cast<float>(parse_number(argument, require_value(i, argument), 0.0, 10.0));
+      options.sampling_seen = true;
+    } else if (argument == "--top-k") {
+      options.top_k = static_cast<std::int32_t>(
+          parse_integer(argument, require_value(i, argument), 0, 1'000'000));
+      options.sampling_seen = true;
+    } else if (argument == "--top-p") {
+      const double value = parse_number(argument, require_value(i, argument), 0.0, 1.0);
+      if (value <= 0.0) {
+        throw Error(ErrorCode::invalid_request, "--top-p must be greater than 0");
+      }
+      options.top_p = static_cast<float>(value);
+      options.sampling_seen = true;
+    } else if (argument == "--seed") {
+      options.seed = parse_integer(argument, require_value(i, argument),
+                                   std::numeric_limits<std::int64_t>::min(),
+                                   std::numeric_limits<std::int64_t>::max());
+      options.sampling_seen = true;
+    } else if (argument == "--host") {
+      options.host = require_value(i, argument);
+    } else if (argument == "--port") {
+      options.port =
+          static_cast<int>(parse_integer(argument, require_value(i, argument), 0, 65535));
+    } else if (argument == "--allow-remote") {
+      options.allow_remote = true;
+    } else if (argument == "--max-body-bytes") {
+      options.max_body_bytes =
+          parse_integer(argument, require_value(i, argument), 1024, 16 * 1024 * 1024);
+    } else if (argument == "--keepalive") {
+      options.keepalive_seconds =
+          static_cast<int>(parse_integer(argument, require_value(i, argument), 1, 3600));
+    } else if (argument == "--model-dir") {
+      options.model_dir = require_value(i, argument);
     } else if (argument == "--model") {
       options.model_path = require_value(i, argument);
     } else if (argument == "--prompt") {
@@ -303,8 +380,7 @@ Options parse(int argc, char** argv) {
     } else if (argument.rfind("--", 0) == 0) {
       throw Error(ErrorCode::invalid_request,
                   "option '" + argument +
-                      "' is not implemented in 1.0.0; run 'kasalix-engine help' for supported "
-                      "options (decoding is greedy only, there is no HTTP API yet)");
+                      "' is not implemented; run 'kasalix-engine help' for supported options");
     } else {
       throw Error(ErrorCode::invalid_request, "unexpected argument '" + argument + "'");
     }
@@ -337,6 +413,16 @@ Options parse(int argc, char** argv) {
       throw Error(ErrorCode::invalid_request, "--system requires --chat");
     }
   }
+  if (options.command == Options::Command::serve) {
+    // Prompting and sampling belong to each API request; accepting them here would
+    // silently do nothing, which this engine never does.
+    if (prompt_seen || prompt_file_seen || options.chat || !options.system_prompt.empty() ||
+        options.json_output || options.sampling_seen || options.max_new_tokens != 64) {
+      throw Error(ErrorCode::invalid_request,
+                  "--prompt/--chat/--system/--max-new-tokens/--json and sampling options "
+                  "apply to 'run'; the API takes them per request (see docs/api.md)");
+    }
+  }
   return options;
 }
 
@@ -347,6 +433,38 @@ int execute(const Options& options, const generation::CancelCheck& cancelled) {
     case Options::Command::help:
     case Options::Command::version:
       return 0;
+    case Options::Command::serve: {
+      api::SessionOptions session_options;
+      session_options.thread_count = options.thread_count;
+      session_options.context_limit = options.context_limit;
+      session_options.model_dir = options.model_dir;
+      api::Session session(session_options);
+      if (!options.model_path.empty()) {
+        const api::ModelEntry entry = session.load(options.model_path.string());
+        logging::info("preloaded model ", entry.id, " from ", entry.path);
+      }
+
+      api::ServerOptions server_options;
+      server_options.host = options.host;
+      server_options.port = options.port;
+      server_options.allow_remote = options.allow_remote;
+      server_options.max_body_bytes = options.max_body_bytes;
+      server_options.keepalive_seconds = options.keepalive_seconds;
+
+      api::ApiServer server(session, server_options);
+      const int port = server.start();
+      std::printf("Kasalix Engine %s API listening on http://%s:%d\n", kVersion,
+                  options.host.c_str(), port);
+      std::fflush(stdout);
+      // SIGINT/SIGTERM stop the listener; the CLI's own flag covers a stop request
+      // raised elsewhere. Either way, stop() drains and exits cleanly.
+      while (!cancelled() && server.running()) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+      }
+      server.stop();
+      logging::info("API stopped");
+      return 0;
+    }
     case Options::Command::inspect:
     case Options::Command::run:
       break;
@@ -378,6 +496,15 @@ int execute(const Options& options, const generation::CancelCheck& cancelled) {
 
   generation::GenerationOptions generation_options;
   generation_options.max_new_tokens = static_cast<std::int32_t>(options.max_new_tokens);
+  generation_options.sampling.temperature = options.temperature;
+  generation_options.sampling.top_k = options.top_k;
+  generation_options.sampling.top_p = options.top_p;
+  generation_options.sampling.seed = options.seed;
+  if (options.seed.has_value() && options.temperature == 0.0F) {
+    logging::warn(
+        "--seed has no effect while --temperature is 0 (exact greedy decoding); "
+        "the output reports seed_used=-1");
+  }
 
   const generation::TokenCallback on_token =
       options.json_output ? generation::TokenCallback()

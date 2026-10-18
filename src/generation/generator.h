@@ -9,6 +9,7 @@
 #include "metrics/metrics.h"
 #include "model/forward.h"
 #include "model/model.h"
+#include "sampling/sampler.h"
 #include "tokenizer/tokenizer.h"
 
 namespace kasalix::generation {
@@ -25,6 +26,8 @@ struct GenerationOptions {
   std::int32_t max_new_tokens = 64;
   // Defaults to the tokenizer's EOS token when empty.
   std::vector<std::int32_t> stop_token_ids;
+  // temperature 0 (the default) is exact greedy decoding and reproduces 1.0.0 output.
+  sampling::SamplerConfig sampling;
 };
 
 struct GenerationResult {
@@ -32,6 +35,9 @@ struct GenerationResult {
   std::string text;
   FinishReason finish_reason = FinishReason::max_tokens;
   std::int32_t stop_token = -1;
+  // The concrete seed the sampler used when temperature > 0, so a response can be
+  // replayed exactly; -1 when decoding was greedy and no seed was consumed.
+  std::int64_t seed_used = -1;
   metrics::GenerationMetrics metrics;
 };
 
@@ -45,9 +51,9 @@ class Generator {
   Generator(const model::Model& model, const tokenizer::Tokenizer& tokenizer,
             model::ForwardPass& forward);
 
-  // Greedy decoding only (1.0.0). Stops on EOS, on another configured stop token or
-  // when max_new_tokens is reached. Cancellation is checked between forward passes,
-  // so a request in a very long forward pass stops after that pass.
+  // Stops on EOS, on another configured stop token or when max_new_tokens is reached.
+  // Cancellation is checked between forward passes, so a request in a very long forward
+  // pass stops after that pass. Sampling settings are validated before any work runs.
   GenerationResult generate(const std::vector<std::int32_t>& prompt,
                             const GenerationOptions& options, const TokenCallback& on_token = {},
                             const CancelCheck& is_cancelled = {});

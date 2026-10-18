@@ -30,6 +30,12 @@ std::string_view error_code_name(ErrorCode code) noexcept {
       return "io_error";
     case ErrorCode::internal_error:
       return "internal_error";
+    case ErrorCode::busy:
+      return "busy";
+    case ErrorCode::model_not_loaded:
+      return "model_not_loaded";
+    case ErrorCode::not_found:
+      return "not_found";
   }
   return "internal_error";
 }

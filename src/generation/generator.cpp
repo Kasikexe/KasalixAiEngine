@@ -71,6 +71,10 @@ GenerationResult Generator::generate(const std::vector<std::int32_t>& prompt,
 
   GenerationResult result;
   result.metrics.prompt_tokens = static_cast<std::int64_t>(prompt.size());
+  sampling::Sampler sampler(options.sampling);  // validates settings before any work runs
+  if (options.sampling.temperature > 0.0F) {
+    result.seed_used = sampler.seed_used();
+  }
   const auto start = Clock::now();
 
   if (is_cancelled && is_cancelled()) {
@@ -83,7 +87,7 @@ GenerationResult Generator::generate(const std::vector<std::int32_t>& prompt,
   // Step 1: prompt processing.
   const float* logits = forward_.forward(prompt);
   result.metrics.prompt_processing_ms = elapsed_ms(start);
-  sampling::TokenChoice choice = sampling::argmax(logits, forward_.vocab_size());
+  sampling::TokenChoice choice = sampler.select(logits, forward_.vocab_size());
   result.metrics.time_to_first_token_ms = elapsed_ms(start);
 
   std::vector<std::int32_t> sequence = prompt;
@@ -124,7 +128,7 @@ GenerationResult Generator::generate(const std::vector<std::int32_t>& prompt,
     const auto step_start = Clock::now();
     logits = forward_.forward(sequence);
     result.metrics.generation_ms += elapsed_ms(step_start);
-    choice = sampling::argmax(logits, forward_.vocab_size());
+    choice = sampler.select(logits, forward_.vocab_size());
 
     if (contains_token(stop_tokens, choice.token)) {
       result.finish_reason = FinishReason::end_of_sequence;

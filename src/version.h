@@ -2,6 +2,6 @@
 
 namespace kasalix {
 
-inline constexpr char kVersion[] = "1.0.0";
+inline constexpr char kVersion[] = "2.0.0";
 
 }  // namespace kasalix
