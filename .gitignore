@@ -1,0 +1,9 @@
+/build/
+/vendor/
+/Model/
+/logs/
+/benchmarks/
+__pycache__/
+*.py[cod]
+/.freebuff/
+/benchmark-dashboard.html

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kasalix · Chat</title><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><div class="brand-mark"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M7 7v18M8 16 22 7M12 15l11 10" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div><strong>KASALIX</strong><span>AI ENGINE</span></div></div>
+    <button class="new-chat" id="newChat" type="button"><span class="plus">+</span> New conversation</button>
+    <div class="side-label">YOUR WORKSPACE</div>
+    <div class="side-current"><span class="side-icon">✳</span><span>Chat</span><span class="side-active">●</span></div>
+    <div class="sidebar-bottom"><div class="side-note"><span class="spark">✦</span><strong>Think freely.</strong><p>Your conversation stays in this tab until you refresh or start a new one.</p></div><div class="local-status"><span class="status-dot" id="sideDot"></span><div><strong id="sideStatus">Checking connection</strong><span>Private by design</span></div><span class="status-check" id="statusCheck">·</span></div></div>
+  </aside>
+  <main class="main">
+    <header class="topbar"><div class="mobile-brand"><span class="mobile-icon">K</span> KASALIX</div><div class="top-title"><span>Workspace</span><span class="slash">/</span><strong>Chat</strong></div><div class="top-right"><button class="mobile-new" id="mobileNew" type="button" aria-label="New conversation">+</button><span class="online"><i id="connectionDot"></i><span id="connectionStatus">Checking</span></span><button class="model-pill" id="modelSettings" type="button" aria-haspopup="dialog"><span class="model-dot"></span><span id="modelName">Model settings</span><span aria-hidden="true">⌄</span></button></div></header>
+    <div class="model-notice" id="modelNotice" role="status" hidden></div>
+    <div class="chat-scroll" id="scroll"><div class="conversation" id="conversation">
+      <div class="welcome" id="welcome"><div class="welcome-icon"><span>✳</span></div><div class="welcome-eyebrow"><i></i> YOUR LOCAL AI WORKSPACE</div><h1>Good to see you<span>.</span><br><em>What are we making?</em></h1><p>Your ideas, your machine. Ask a question, untangle a problem, or start something new.</p><div class="suggestions"><button type="button" data-prompt="Explain this code step by step: "><span class="suggest-icon violet">⌘</span><span><strong>Understand code</strong><small>Break it down together</small></span><span class="suggest-arrow">↗</span></button><button type="button" data-prompt="Help me debug this error: "><span class="suggest-icon peach">⌁</span><span><strong>Fix a bug</strong><small>Find the problem faster</small></span><span class="suggest-arrow">↗</span></button><button type="button" data-prompt="Help me brainstorm ideas for "><span class="suggest-icon green">✧</span><span><strong>Explore an idea</strong><small>Turn a thought into a plan</small></span><span class="suggest-arrow">↗</span></button></div></div>
+      <div id="messages" class="messages" aria-live="polite"></div>
+    </div></div>
+    <div class="composer-area"><form class="composer" id="form"><textarea id="prompt" rows="1" placeholder="Message your model..." aria-label="Message your model" maxlength="100000"></textarea><div class="composer-bottom"><div class="composer-options"><label class="thinking" title="Show model reasoning when available"><input type="checkbox" id="thinking"><span class="thinking-icon">✧</span> Thinking</label><span class="divider"></span><span class="enter-hint">Enter to send · Shift + Enter for a new line</span></div><div class="composer-actions"><button id="stop" class="stop" type="button" hidden>Stop</button><button id="send" class="send" type="submit" aria-label="Send message"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 18V6m0 0-5 5m5-5 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div></form><div class="composer-footer"><span><i></i> Running locally</span><span><span id="contextSummary"></span></span></div></div>
+  </main>
+</div>
+<dialog id="settingsDialog" aria-labelledby="settingsTitle">
+  <form id="settingsForm">
+    <div class="settings-header">
+      <h2 id="settingsTitle">Model settings</h2>
+      <button class="settings-close" id="closeSettings" type="button" aria-label="Close settings">×</button>
+    </div>
+    <div class="settings-fields">
+      <label class="settings-model">Local model
+        <select id="modelSelect" required></select>
+      </label>
+      <p id="modelDetail" class="settings-detail"></p>
+      <div class="settings-grid">
+        <label>Context size <input id="contextSize" type="number" min="512" max="131072" step="1" required></label>
+        <label>Maximum output <input id="maxOutput" type="number" min="1" step="1" required></label>
+      </div>
+      <p class="settings-detail">Context covers conversation history, your message, and the reply. Changing it reloads the model.</p>
+      <label>Temperature <input id="temperature" type="number" min="0" max="2" step="0.05" required></label>
+      <p class="settings-detail">Lower values make answers more predictable.</p>
+      <p class="settings-error" id="settingsError" role="alert" hidden></p>
+    </div>
+    <div class="settings-actions">
+      <button class="settings-secondary" id="refreshModels" type="button">Rescan models</button>
+      <button class="settings-apply" id="applySettings" type="submit">Apply settings</button>
+    </div>
+  </form>
+</dialog>
+<script src="app.js" defer></script>
+</body></html>
