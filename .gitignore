@@ -1,38 +1,9 @@
-# Python
+/build/
+/vendor/
+/Model/
+/logs/
+/benchmarks/
 __pycache__/
 *.py[cod]
-.venv/
-*.egg-info/
-build/
-dist/
-
-# Vendored binaries and model weights: large, and reproducible via
-# scripts/setup_windows.ps1 and `ollama pull`.
-vendor/
-models/*.gguf
-models/*.gguf-*
-
-# Machine-local Ollama helper: contains an absolute path, so it is regenerated
-# on each machine rather than committed (see models/README.md).
-models/Modelfile.abs
-
-# Repaired copies of GGUF metadata, cached per source blob. Regenerable with
-# `python -m engine.gguf_repair`; `models/*.gguf` does not reach into here.
-models/patched/
-
-# Benchmark output is kept in the tree deliberately: the point of the project is
-# the comparison, so a run's report is evidence worth keeping.
-results/_smoke/
-results/_*/
-
-# Editors / OS
-.vscode/
-.idea/
-.DS_Store
-Thumbs.db
-
-# Logs
-*.log
-
-# Local agent tooling state
-.freebuff/
+/.freebuff/
+/benchmark-dashboard.html
